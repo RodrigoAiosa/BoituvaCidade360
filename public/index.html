@@ -10,11 +10,11 @@
 <body>
 <section class="capa" id="capa" aria-label="Capa">
   <div class="wrap">
-    <img src="capa.svg" alt="Dashboard Boituva — Contas Públicas" width="1590" height="892">
+    <div class="arte"><img class="fundo" src="capa.svg" alt="Dashboard — Contas Públicas" width="1590" height="892"><img class="logo-capa" src="https://boituva.sp.gov.br/Arquitetura/Imagens/logo.png" alt="Boituva" width="292" height="80"></div>
     <div class="info" role="note" aria-label="Sobre a atualização dos dados">
       <b>Sobre a atualização dos dados</b>
       <p>A fonte é o portal de transparência da Prefeitura de Boituva. O painel mostra o que o portal publicava na última coleta; sem novidades lá, os números permanecem os mesmos.</p>
-      <p>Lançamentos podem entrar no portal com atraso, por isso os meses recentes ainda podem mudar.</p>
+      <p>Lançamentos podem entrar no portal com atraso, por isso os meses recentes ainda podem mudar. Painel independente, sem vínculo oficial com a Prefeitura.</p>
       <p class="datas"><span class="dt"><button type="button" class="i" aria-label="O que significa: Dados atualizados até">i</button>Dados atualizados até: <strong id="capaAte">–</strong><em class="tip" role="tooltip">Data final do período consultado no portal.</em></span><span class="dt"><button type="button" class="i" aria-label="O que significa: Última carga de dados">i</button>Última carga de dados: <strong id="capaCarga">–</strong><em class="tip" role="tooltip">Quando o painel recebeu números novos pela última vez.</em></span><span class="dt"><button type="button" class="i" aria-label="O que significa: Última verificação no portal">i</button>Última verificação no portal: <strong id="capaVerif">–</strong><em class="tip" role="tooltip">Quando o portal foi consultado pela última vez, com ou sem números novos.</em></span></p>
     </div>
     <a class="btn" href="#painel">Acessar o Painel
@@ -32,7 +32,7 @@
   </nav>
   <div class="moldura">
     <aside>
-      <a class="marca" href="#capa" title="Voltar à capa">Boituva<small>Contas públicas</small></a>
+      <a class="marca" href="#capa" title="Voltar à capa"><img src="https://boituva.sp.gov.br/Arquitetura/Imagens/logo.png" alt="Boituva" width="292" height="80"><small>Contas públicas</small></a>
       <label>Ano<select id="ano"></select></label>
       <label>Mês<select id="mes"></select></label>
       <p class="dica" id="datas"></p>

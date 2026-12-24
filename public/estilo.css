@@ -61,7 +61,7 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 @supports(height:100dvh){.capa{min-height:100dvh}}
 .capa .wrap{position:relative;margin:0 auto;flex:0 1 auto;container-type:inline-size;width:min(100%,calc((100vh - 32px) * 1590 / 892))}
 @supports(height:100dvh){.capa .wrap{width:min(100%,calc((100dvh - 32px) * 1590 / 892))}}
-.capa img{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 4px 18px #0003}
+.capa .fundo{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 4px 18px #0003}
 .capa .btn{position:absolute;left:74.3%;top:74.7%;width:22.8%;height:8.5%;display:flex;align-items:center;justify-content:center;gap:.9cqw;
   background:#0372c4;color:#fff;border-radius:1.1cqw;font-size:2.3cqw;font-weight:500;letter-spacing:.2px;text-decoration:none;
   box-shadow:0 .2cqw .6cqw #0003;transition:background .15s,transform .15s}
@@ -90,3 +90,9 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 /* botão principal no laranja da Prefeitura; texto marinho para leitura */
 .capa .btn{background:var(--laranja);color:var(--marinho);font-weight:700}.capa .btn:hover{background:#f29512}
 .capa .btn svg{stroke:var(--marinho)}.capa .btn:focus-visible{outline-color:var(--marinho)}
+
+/* logo de Boituva (branco: precisa de fundo escuro) */
+.marca{background:none;padding:2px 0 6px;color:#fff}.marca img{display:block;width:100%;max-width:220px;height:auto;margin:0 auto 4px}
+.marca small{color:#c4d9ef}
+.arte{position:relative;container-type:inline-size}
+.capa .logo-capa{position:absolute;right:3.4%;top:18.5%;width:24%;height:auto}
