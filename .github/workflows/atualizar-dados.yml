@@ -1,0 +1,36 @@
+name: Atualizar dados (portal de Boituva)
+
+on:
+  workflow_dispatch:          # botão "Run workflow" ou disparo externo (cron-job.org), como no ReclamacaoAnatel
+  push:
+    branches: [main]
+    paths: [".github/workflows/atualizar-dados.yml", "scripts/etl.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-dados
+
+jobs:
+  etl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testes do coletor
+        run: python -m unittest discover -s tests -v
+      - name: Coletar
+        id: etl
+        timeout-minutes: 30
+        run: python scripts/etl.py
+      - name: Commit dos dados e do log (dispara novo deploy na Vercel)
+        if: always() && steps.etl.outcome != 'skipped'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add logs/
+          if [ "${{ steps.etl.outcome }}" = "success" ]; then git add data/; fi
+          git diff --cached --quiet || (git commit -m "chore(data): atualização automática [${{ steps.etl.outcome }}]" && git pull --rebase -q && git push)

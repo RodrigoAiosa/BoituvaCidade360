@@ -1,0 +1,315 @@
+"""Coletor do portal de transparência da PM Boituva (Pronim TB).
+
+Lê as telas de consulta (não baixa arquivos) e grava agregados em data/dados.json.
+
+    python scripts/etl.py                 # de 2024 até o ano atual
+
+Como o portal funciona:
+- o exercício (ano) e o período ficam na SESSÃO, definidos pelo POST do formulário;
+- depois disso, as demais consultas são GETs, mas os parâmetros de ano/período da URL são ignorados.
+Por isso toda tabela lida é conferida contra o ano e o período pedidos antes de ser aceita.
+"""
+from __future__ import annotations
+import calendar, csv, json, os, re, sys, time, unicodedata
+from datetime import datetime, timezone, timedelta
+from html.parser import HTMLParser
+from http.cookiejar import CookieJar
+from pathlib import Path
+from urllib import parse, request
+
+BASE = os.environ.get("PORTAL_URL", "https://webapp1-boituva.cidade360.cloud/pronimtb/")
+ANO_INICIAL = 2024
+ROOT = Path(__file__).resolve().parent.parent
+DADOS = ROOT / "data" / "dados.json"
+LOG_CSV = ROOT / "logs" / "atualizacoes.csv"
+BRT = timezone(timedelta(hours=-3))
+PAUSA = 0.4            # segundos entre requisições, para não sobrecarregar o portal
+ENTIDADE = "Prefeitura Municipal de Boituva"
+
+
+# ---------------------------------------------------------------- HTML
+class Pagina(HTMLParser):
+    """Extrai o primeiro formulário, as tabelas tbTabela*, o texto e os links de uma página."""
+
+    def __init__(self, html: str):
+        super().__init__(convert_charrefs=True)
+        self.campos: dict[str, str] = {}
+        self.opcoes: dict[str, list[tuple[str, str]]] = {}
+        self.linhas: list[list[str]] = []
+        self.links: list[str] = []
+        self.texto: list[str] = []
+        self._tab = 0          # profundidade dentro de tbTabela
+        self._linha = self._cel = self._sel = self._opt = None
+        self._pular = 0
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: (v or "") for k, v in attrs}
+        if tag in ("script", "style"):
+            self._pular += 1
+        elif tag == "input" and a.get("name"):
+            tipo = a.get("type", "text").lower()
+            if tipo in ("submit", "button", "reset", "image"):
+                return
+            if tipo in ("checkbox", "radio") and "checked" not in a:
+                return
+            self.campos[a["name"]] = a.get("value", "")
+        elif tag == "select" and a.get("name"):
+            self._sel = a["name"]
+            self.opcoes[self._sel] = []
+        elif tag == "option" and self._sel:
+            self._opt = [a.get("value", ""), "", "selected" in a]
+        elif tag == "table":
+            if self._tab or a.get("id", "").startswith("tbTabela"):
+                self._tab += 1
+        elif tag == "tr" and self._tab:
+            self._linha = []
+        elif tag in ("td", "th") and self._linha is not None:
+            self._cel = []
+        elif tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self._pular = max(0, self._pular - 1)
+        elif tag == "option" and self._opt is not None:
+            self._fecha_opcao()
+        elif tag == "select" and self._sel:
+            self._fecha_opcao()
+            ops = self.opcoes[self._sel]
+            marcada = next((v for v, _, s in self._marcas if s), ops[0][0] if ops else "")
+            self.campos[self._sel] = marcada
+            self._sel, self._marcas = None, []
+        elif tag in ("td", "th") and self._cel is not None:
+            self._linha.append(" ".join("".join(self._cel).split()))
+            self._cel = None
+        elif tag == "tr" and self._linha is not None:
+            if self._linha:
+                self.linhas.append(self._linha)
+            self._linha = None
+        elif tag == "table" and self._tab:
+            self._tab -= 1
+
+    _marcas: list = []
+
+    def _fecha_opcao(self):
+        if self._opt is None:
+            return
+        v, t, s = self._opt
+        self.opcoes[self._sel].append((v, t.strip()))
+        self._marcas = self._marcas + [(v, t, s)]
+        self._opt = None
+
+    def handle_data(self, data):
+        if self._pular:
+            return
+        self.texto.append(data)
+        if self._opt is not None:
+            self._opt[1] += data
+        if self._cel is not None:
+            self._cel.append(data)
+
+    @property
+    def plano(self) -> str:
+        return " ".join(" ".join(self.texto).split())
+
+
+def reais(s: str) -> float:
+    """'R$ -5.329.546,15' -> -5329546.15"""
+    return float(s.replace("R$", "").replace(".", "").replace(",", ".").strip())
+
+
+def eh_valor(s: str) -> bool:
+    return bool(re.fullmatch(r"(R\$)?\s*-?\d{1,3}(\.\d{3})*,\d{2}", s.strip()))
+
+
+def valores(linhas, n: int) -> list[tuple[str, list[float]]]:
+    """Linhas de dados (descrição + as n últimas colunas numéricas), sem cabeçalhos nem a linha de totais."""
+    out = []
+    for c in linhas:
+        if len(c) > n and all(eh_valor(x) for x in c[-n:]) and not c[0].lower().startswith("totais"):
+            out.append((c[0], [reais(x) for x in c[-n:]]))
+    return out
+
+
+def conferir(p: Pagina, ano: int, ini: str, fim: str):
+    """Aceita a página só se ela for do exercício e período pedidos."""
+    t = p.plano
+    a = re.search(r"Exerc[ií]cio\s*(\d{4})", t)
+    per = re.search(r"Per[ií]odo\s*(\d{2}/\d{2}/\d{4})\s*a\s*(\d{2}/\d{2}/\d{4})", t)
+    achado = (a and int(a.group(1)), per and per.group(1), per and per.group(2))
+    if achado != (ano, ini, fim):
+        raise RuntimeError(f"portal devolveu {achado}, pedido era {(ano, ini, fim)}")
+
+
+# ---------------------------------------------------------------- portal
+class Portal:
+    def __init__(self):
+        self.abrir = request.build_opener(request.HTTPCookieProcessor(CookieJar())).open
+        self.pedidos = 0
+
+    def texto(self, caminho: str, dados: dict | None = None) -> str:
+        corpo = parse.urlencode(dados).encode() if dados is not None else None
+        req = request.Request(BASE + caminho, data=corpo, headers={"User-Agent": "BoituvaCidade360 (painel de transparencia)"})
+        for tentativa in range(3):
+            try:
+                time.sleep(PAUSA)
+                self.pedidos += 1
+                with self.abrir(req, timeout=90) as r:
+                    cs = r.headers.get_content_charset() or "iso-8859-1"
+                    return r.read().decode(cs, errors="replace")
+            except OSError:
+                if tentativa == 2:
+                    raise
+                time.sleep(5 * (tentativa + 1))
+        raise AssertionError
+
+    def selecionar(self, ano: int, ini: str, fim: str) -> Pagina:
+        """Grava exercício e período na sessão e devolve a consulta de receitas desse período."""
+        url = "index.asp?acao=3&item=8"
+        form = Pagina(self.texto(url))
+        chave = next((v for v, t in form.opcoes.get("cmbAno", []) if t == str(ano)), None)
+        if not chave:
+            raise RuntimeError(f"exercício {ano} não está disponível no portal")
+        vazio = "&param2=undefined&param3=undefined&param4=undefined&param5=undefined"
+        self.texto("acao.asp?acao=ConsultarUnidadeCP&param1=" + parse.quote(chave, safe="|") + vazio)
+        self.texto("acao.asp?acao=UnidadeGestoraCP&param1=" + ini.replace("/", "|") + "&param2=" + fim.replace("/", "|")
+                   + "&param3=cmbUnidadeGestora&param4=cmbUnidadeGestora&param5=" + parse.quote(chave, safe="|"))
+        dados = dict(form.campos)
+        dados.update(hndvisao="1", hndAno=str(ano), cmbAno=chave, hndUnidadeCP=ENTIDADE, cmbUnidadeCP=chave,
+                     txtDataInicial=ini, txtDataFinal=fim, hndUnidadeGestora="CONSOLIDADA", cmbUnidadeGestora="-1", confirma="")
+        p = Pagina(self.texto(url, dados))
+        conferir(p, ano, ini, fim)
+        return p
+
+    def consulta(self, ano, ini, fim, extra: str) -> Pagina:
+        iso = lambda d: d[6:] + d[3:5] + d[:2]
+        p = Pagina(self.texto(f"index.asp?{extra}&ano={ano}&mesinicial={iso(ini)}&mesfinal={iso(fim)}"
+                              "&unidadegestora=-1&fonterecurso=-1"))
+        conferir(p, ano, ini, fim)
+        return p
+
+
+# ---------------------------------------------------------------- coleta
+# despesas: nome da visão -> consulta. Colunas finais: inicial, créditos, atualizada, empenhado, em liquidação, liquidado, pago
+DESPESAS = {
+    "natureza": "acao=3&item=2&visao=2&nivel=1",
+    "funcao": "acao=3&item=7&visao=1&nivel=0",
+    "orgao": "acao=3&item=4&visao=1&nivel=0",
+    "fonte": "acao=3&item=6&visao=1&nivel=0",
+}
+
+
+def coletar_periodo(portal: Portal, ano: int, ini: str, fim: str) -> dict:
+    pag = portal.selecionar(ano, ini, fim)
+    # receita: prev bruta, ded fundeb, ded demais, prev líquida, arrec bruta, ded fundeb, ded demais, arrec líquida
+    receita = valores(pag.linhas, 8)
+    origem = []
+    for nome, _ in receita:
+        cod = nome.split(" ")[0]
+        sub = portal.consulta(ano, ini, fim, f"acao=3&item=8&visao=3&nivel=2&idNatureza={cod}")
+        origem += valores(sub.linhas, 8)
+    out = {"receita": [[n, v[4], v[7], v[3]] for n, v in receita],          # nome, bruta, líquida, prevista
+           "origem": [[n, v[4], v[7], v[3]] for n, v in origem]}
+    for nome, q in DESPESAS.items():
+        linhas = valores(portal.consulta(ano, ini, fim, q).linhas, 7)
+        out[nome] = [[n, v[3], v[5], v[6], v[2]] for n, v in linhas]         # nome, empenhado, liquidado, pago, dotação
+
+    # conferências: as visões precisam fechar entre si
+    soma = lambda chave, i: sum(l[i] for l in out[chave])
+    for chave in ("funcao", "orgao", "fonte"):
+        for i in (1, 2, 3):
+            if abs(soma(chave, i) - soma("natureza", i)) > 1:
+                raise RuntimeError(f"{ano} {ini}: despesa por {chave} não fecha com natureza")
+    if receita and abs(soma("origem", 2) - soma("receita", 2)) > 1:
+        raise RuntimeError(f"{ano} {ini}: receita por origem não fecha com categoria")
+    return out
+
+
+EMPRESA = re.compile(r"\b(LTDA|S\.?A|S/A|ME|EPP|EIRELI|SLU|ASSOCIACAO|ASSOC|FUNDACAO|INSTITUTO|COOPERATIVA|CONSORCIO|"
+                     r"COMPANHIA|CIA|SOCIEDADE|FEDERACAO|CONFEDERACAO|SINDICATO|IRMANDADE|SANTA CASA|BANCO|CAIXA ECONOMICA|"
+                     r"SECRETARIA|PREFEITURA|MUNICIPIO|CAMARA|TRIBUNAL|MINISTERIO|DEPARTAMENTO|INSS|FGTS)\b")
+
+
+def eh_organizacao(nome: str) -> bool:
+    """Só organizações aparecem pelo nome; pessoas físicas e MEI (CNPJ no nome) são somadas em 'demais'."""
+    n = unicodedata.normalize("NFKD", nome.upper()).encode("ascii", "ignore").decode()
+    return not re.match(r"^\d{2}\.?\d{3}\.?\d{3}", n) and bool(EMPRESA.search(n))
+
+
+def coletar_credores(portal: Portal, ano: int, ini: str, fim: str) -> dict:
+    portal.selecionar(ano, ini, fim)
+    orgs: dict[str, float] = {}
+    demais, anterior = 0.0, None
+    for n in range(1, 301):
+        p = portal.consulta(ano, ini, fim, f"acao=3&item=10&visao=1&nivel=0&datainicial=-1&datafinal=-1&numpag={n}")
+        linhas = valores(p.linhas, 5)   # empenhado, em liquidação, liquidado, pago, anulado
+        if not linhas or linhas == anterior:
+            break
+        anterior = linhas
+        for nome, v in linhas:
+            if eh_organizacao(nome):
+                orgs[nome] = orgs.get(nome, 0) + v[3]
+            else:
+                demais += v[3]
+        if not any(f"numpag={n + 1}" in h for h in p.links):
+            break
+    else:
+        raise RuntimeError("paginação de credores passou de 300 páginas")
+    top = sorted(orgs.items(), key=lambda x: -x[1])
+    return {"top": [[k, round(v, 2)] for k, v in top[:50] if v],
+            "outras_organizacoes": round(sum(v for _, v in top[50:]), 2), "pessoas_e_nao_identificados": round(demais, 2)}
+
+
+def coletar(portal: Portal, hoje: datetime) -> dict:
+    anos = {}
+    for ano in range(ANO_INICIAL, hoje.year + 1):
+        fim_ano = hoje.strftime("%d/%m/%Y") if ano == hoje.year else f"31/12/{ano}"
+        ini_ano = f"01/01/{ano}"
+        total = coletar_periodo(portal, ano, ini_ano, fim_ano)
+        meses = {}
+        for m in range(1, (hoje.month if ano == hoje.year else 12) + 1):
+            ultimo = hoje.day if (ano, m) == (hoje.year, hoje.month) else calendar.monthrange(ano, m)[1]
+            meses[f"{m:02d}"] = coletar_periodo(portal, ano, f"01/{m:02d}/{ano}", f"{ultimo:02d}/{m:02d}/{ano}")
+            print(f"{ano}-{m:02d} ok ({portal.pedidos} requisições)", flush=True)
+        pag = portal.selecionar(ano, ini_ano, fim_ano)
+        upd = re.search(r"ltima Atualiza\S+ em:?\s*(\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2})", pag.plano)
+        if not total["receita"] and not total["natureza"]:
+            raise RuntimeError(f"{ano}: nenhuma linha lida; o layout do portal mudou?")
+        anos[str(ano)] = {"ate": fim_ano, "portal_atualizado_em": upd.group(1) if upd else "",
+                          "total": total, "meses": meses, "credores": coletar_credores(portal, ano, ini_ano, fim_ano)}
+    return anos
+
+
+def registrar(**st):
+    cols = ["data_hora_brasilia", "status", "gatilho", "run_id", "requisicoes", "duracao_segundos", "mensagem"]
+    LOG_CSV.parent.mkdir(exist_ok=True)
+    novo = not LOG_CSV.exists() or LOG_CSV.stat().st_size == 0
+    with open(LOG_CSV, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols)
+        if novo:
+            w.writeheader()
+        w.writerow({"data_hora_brasilia": datetime.now(BRT).isoformat(timespec="seconds"),
+                    "gatilho": os.environ.get("GITHUB_EVENT_NAME", "manual"), "run_id": os.environ.get("GITHUB_RUN_ID", ""), **st})
+
+
+def main():
+    t0, portal = time.time(), Portal()
+    try:
+        anos = coletar(portal, datetime.now(BRT))
+        antigo = json.loads(DADOS.read_text(encoding="utf-8")) if DADOS.exists() else {}
+        mudou = antigo.get("anos") != anos
+        if mudou:
+            DADOS.parent.mkdir(exist_ok=True)
+            DADOS.write_text(json.dumps({"atualizado_em": datetime.now(BRT).isoformat(timespec="seconds"), "origem": BASE,
+                                         "anos": anos}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        registrar(status="atualizado" if mudou else "sem_novidades", requisicoes=portal.pedidos,
+                  duracao_segundos=round(time.time() - t0), mensagem="")
+    except Exception as e:  # noqa: BLE001
+        registrar(status="erro", requisicoes=portal.pedidos, duracao_segundos=round(time.time() - t0),
+                  mensagem=f"{type(e).__name__}: {e}"[:300])
+        raise
+
+
+if __name__ == "__main__":
+    sys.exit(main())

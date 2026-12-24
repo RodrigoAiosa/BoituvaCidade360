@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contas Públicas de Boituva — Painel</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="app">
+  <nav class="tabs">
+    <button class="tab on" data-t="geral">Visão Geral</button>
+    <button class="tab" data-t="receitas">Receitas</button>
+    <button class="tab" data-t="despesas">Despesas</button>
+    <button class="tab" data-t="fornecedores">Fornecedores</button>
+    <button class="tab" data-t="metodologia">Metodologia</button>
+  </nav>
+  <div class="moldura">
+    <aside>
+      <div class="marca">Boituva<small>Contas públicas</small></div>
+      <label>Ano<select id="ano"></select></label>
+      <label>Mês<select id="mes"></select></label>
+      <p class="dica" id="datas"></p>
+    </aside>
+    <main>
+      <div id="aviso" role="alert"></div>
+      <section class="kpis" id="kpis"></section>
+
+      <section class="pane on" id="p-geral">
+        <div class="g g2">
+          <div class="card"><h2>Arrecadado × Pago por mês</h2><div class="sub">Ano selecionado (o filtro de mês não altera a série)</div><div class="cv"><canvas id="cSerie"></canvas></div></div>
+          <div class="card"><h2>Comparação entre anos</h2><div class="sub" id="subComp">Total de cada ano</div><div class="cv"><canvas id="cAnos"></canvas></div></div>
+        </div>
+        <div class="card"><h2>Execução da despesa por mês</h2><div class="sub">Empenhado, liquidado e pago</div><div class="rol"><table id="tMes"></table></div></div>
+      </section>
+
+      <section class="pane" id="p-receitas">
+        <div class="card mb"><h2>Arrecadação líquida por origem</h2><div class="sub">Receita bruta menos deduções</div><div class="cv alta"><canvas id="cOrigem"></canvas></div></div>
+        <div class="card"><h2>Detalhe por origem</h2><div class="sub">No período filtrado</div><div class="rol"><table id="tRec"></table></div></div>
+      </section>
+
+      <section class="pane" id="p-despesas">
+        <div class="card mb"><div class="cab"><div><h2>Despesa paga</h2><div class="sub">Ordenada pelo valor pago</div></div>
+          <label class="selin">Ver por <select id="visao"><option value="funcao">Função</option><option value="natureza">Natureza</option><option value="orgao">Órgão</option><option value="fonte">Fonte de recurso</option></select></label></div>
+          <div class="cv alta"><canvas id="cDesp"></canvas></div></div>
+        <div class="card"><h2>Detalhe</h2><div class="sub">No período filtrado</div><div class="rol"><table id="tDesp"></table></div></div>
+      </section>
+
+      <section class="pane" id="p-fornecedores">
+        <div class="card"><h2>Maiores recebedores (organizações)</h2><div class="sub">Valor pago no ano inteiro; o filtro de mês não se aplica</div><div class="rol"><table id="tForn"></table></div><p class="nota" id="forn"></p></div>
+      </section>
+
+      <section class="pane" id="p-metodologia">
+        <div class="card"><h2>Como ler este painel</h2><dl>
+          <dt>Arrecadado</dt><dd>Arrecadação líquida: valor bruto menos as deduções (FUNDEB e outras).</dd>
+          <dt>Empenhado, liquidado e pago</dt><dd>Etapas da despesa: valor reservado, serviço ou bem entregue, e dinheiro que saiu.</dd>
+          <dt>Saldo</dt><dd>Arrecadado menos pago no período. Não é o saldo em conta bancária.</dd>
+          <dt>Previsto e dotação</dt><dd>Previsão de receita e orçamento de despesa atualizados do ano inteiro.</dd>
+          <dt>Fornecedores</dt><dd>Só organizações aparecem pelo nome. Pessoas físicas, MEIs e nomes não reconhecidos são somados sem identificação.</dd>
+          <dt>Fonte</dt><dd>Telas de consulta do <a id="fonte" target="_blank" rel="noopener">portal de transparência</a>. Painel independente, sem vínculo com a Prefeitura.</dd>
+        </dl></div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
