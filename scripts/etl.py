@@ -11,6 +11,7 @@ Por isso toda tabela lida é conferida contra o ano e o período pedidos antes d
 """
 from __future__ import annotations
 import calendar, csv, json, os, re, sys, time, unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "data" / "dados.json"
 LOG_CSV = ROOT / "logs" / "atualizacoes.csv"
 BRT = timezone(timedelta(hours=-3))
-PAUSA = 0.4            # segundos entre requisições, para não sobrecarregar o portal
+PAUSA = 0.2            # segundos entre requisições, para não sobrecarregar o portal
 ENTIDADE = "Prefeitura Municipal de Boituva"
 
 
@@ -228,6 +229,8 @@ def coletar_periodo(portal: Portal, ano: int, ini: str, fim: str) -> dict:
                 raise RuntimeError(f"{ano} {ini}: despesa por {chave} não fecha com natureza")
     if receita and abs(soma("origem", 2) - soma("receita", 2)) > 1:
         raise RuntimeError(f"{ano} {ini}: receita por origem não fecha com categoria")
+    upd = re.search(r"ltima Atualiza\S+ em:?\s*(\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2})", pag.plano)
+    out["atualizado"] = upd.group(1) if upd else ""
     return out
 
 
@@ -266,24 +269,53 @@ def coletar_credores(portal: Portal, ano: int, ini: str, fim: str) -> dict:
             "outras_organizacoes": round(sum(v for _, v in top[50:]), 2), "pessoas_e_nao_identificados": round(demais, 2)}
 
 
-def coletar(portal: Portal, hoje: datetime) -> dict:
-    anos = {}
-    for ano in range(ANO_INICIAL, hoje.year + 1):
-        fim_ano = hoje.strftime("%d/%m/%Y") if ano == hoje.year else f"31/12/{ano}"
-        ini_ano = f"01/01/{ano}"
-        total = coletar_periodo(portal, ano, ini_ano, fim_ano)
-        meses = {}
-        for m in range(1, (hoje.month if ano == hoje.year else 12) + 1):
-            ultimo = hoje.day if (ano, m) == (hoje.year, hoje.month) else calendar.monthrange(ano, m)[1]
-            meses[f"{m:02d}"] = coletar_periodo(portal, ano, f"01/{m:02d}/{ano}", f"{ultimo:02d}/{m:02d}/{ano}")
-            print(f"{ano}-{m:02d} ok ({portal.pedidos} requisições)", flush=True)
-        pag = portal.selecionar(ano, ini_ano, fim_ano)
-        upd = re.search(r"ltima Atualiza\S+ em:?\s*(\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2})", pag.plano)
-        if not total["receita"] and not total["natureza"]:
-            raise RuntimeError(f"{ano}: nenhuma linha lida; o layout do portal mudou?")
-        anos[str(ano)] = {"ate": fim_ano, "portal_atualizado_em": upd.group(1) if upd else "",
-                          "total": total, "meses": meses, "credores": coletar_credores(portal, ano, ini_ano, fim_ano)}
-    return anos
+SEM_CREDORES = {"top": [], "outras_organizacoes": 0, "pessoas_e_nao_identificados": 0}
+PARALELO = 4   # sessões simultâneas; cada tarefa tem a sua (o ano e o período ficam na sessão)
+
+
+def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[dict, int, list[str]]:
+    """rapido: só os totais anuais. Anos encerrados já completos são reaproveitados (use --tudo para refazer)."""
+    portais, avisos, anos, tarefas = [], [], {}, {}
+
+    def nova() -> Portal:
+        portais.append(Portal())
+        return portais[-1]
+
+    def periodo(ano, ini, fim):
+        r = coletar_periodo(nova(), ano, ini, fim)
+        print(f"{ini} a {fim} ok", flush=True)
+        return r
+
+    def credores(ano, ini, fim):
+        portal = nova()
+        try:
+            return coletar_credores(portal, ano, ini, fim)
+        except Exception as e:  # noqa: BLE001  (fornecedores não derrubam o resto do painel)
+            avisos.append(f"credores {ano}: {e}")
+            print(avisos[-1], flush=True)
+            return SEM_CREDORES
+
+    with ThreadPoolExecutor(PARALELO) as pool:
+        for ano in range(ANO_INICIAL, hoje.year + 1):
+            velho = antigos.get(str(ano))
+            if not tudo and ano < hoje.year and velho and len(velho["meses"]) == 12 and velho["credores"]["top"]:
+                anos[str(ano)] = velho
+                continue
+            a, b = f"01/01/{ano}", hoje.strftime("%d/%m/%Y") if ano == hoje.year else f"31/12/{ano}"
+            meses = {}
+            if not rapido:
+                for m in range(1, (hoje.month if ano == hoje.year else 12) + 1):
+                    ultimo = hoje.day if (ano, m) == (hoje.year, hoje.month) else calendar.monthrange(ano, m)[1]
+                    meses[f"{m:02d}"] = pool.submit(periodo, ano, f"01/{m:02d}/{ano}", f"{ultimo:02d}/{m:02d}/{ano}")
+            tarefas[ano] = (b, pool.submit(periodo, ano, a, b), meses, None if rapido else pool.submit(credores, ano, a, b))
+        for ano, (ate, total, meses, cred) in tarefas.items():
+            t = total.result()
+            if not t["receita"] and not t["natureza"]:
+                raise RuntimeError(f"{ano}: nenhuma linha lida; o layout do portal mudou?")
+            anos[str(ano)] = {"ate": ate, "portal_atualizado_em": t.pop("atualizado", ""), "total": t,
+                              "meses": {m: {k: v for k, v in f.result().items() if k != "atualizado"} for m, f in meses.items()},
+                              "credores": cred.result() if cred else SEM_CREDORES}
+    return anos, sum(p.pedidos for p in portais), avisos
 
 
 def registrar(**st):
@@ -299,20 +331,23 @@ def registrar(**st):
 
 
 def main():
-    t0, portal = time.time(), Portal()
+    t0 = time.time()
+    rapido, tudo = "--rapido" in sys.argv, "--tudo" in sys.argv
     try:
-        anos = coletar(portal, datetime.now(BRT))
         antigo = json.loads(DADOS.read_text(encoding="utf-8")) if DADOS.exists() else {}
+        if rapido and antigo:
+            print("já há dados; carga rápida dispensada")
+            return
+        anos, pedidos, avisos = coletar(datetime.now(BRT), antigo.get("anos", {}), rapido, tudo)
         mudou = antigo.get("anos") != anos
         if mudou:
             DADOS.parent.mkdir(exist_ok=True)
             DADOS.write_text(json.dumps({"atualizado_em": datetime.now(BRT).isoformat(timespec="seconds"), "origem": BASE,
                                          "anos": anos}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        registrar(status="atualizado" if mudou else "sem_novidades", requisicoes=portal.pedidos,
-                  duracao_segundos=round(time.time() - t0), mensagem="")
+        registrar(status="atualizado" if mudou else "sem_novidades", requisicoes=pedidos,
+                  duracao_segundos=round(time.time() - t0), mensagem=("totais anuais " if rapido else "") + "; ".join(avisos)[:250])
     except Exception as e:  # noqa: BLE001
-        registrar(status="erro", requisicoes=portal.pedidos, duracao_segundos=round(time.time() - t0),
-                  mensagem=f"{type(e).__name__}: {e}"[:300])
+        registrar(status="erro", requisicoes="", duracao_segundos=round(time.time() - t0), mensagem=f"{type(e).__name__}: {e}"[:300])
         raise
 
 

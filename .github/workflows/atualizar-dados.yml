@@ -22,6 +22,14 @@ jobs:
           python-version: "3.12"
       - name: Testes do coletor
         run: python -m unittest discover -s tests -v
+      - name: Carga rápida dos totais anuais (só na primeira vez)
+        timeout-minutes: 10
+        run: |
+          python scripts/etl.py --rapido
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ logs/
+          git diff --cached --quiet || (git commit -m "chore(data): totais anuais" && git pull --rebase -q && git push)
       - name: Coletar
         id: etl
         timeout-minutes: 30
