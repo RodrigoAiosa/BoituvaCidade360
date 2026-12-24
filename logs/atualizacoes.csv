@@ -4,3 +4,4 @@ data_hora_brasilia,status,gatilho,run_id,requisicoes,duracao_segundos,mensagem
 2026-12-24T18:22:40-03:00,atualizado,push,51666887774,438,952,
 2026-12-24T18:46:32-03:00,sem_novidades,push,51671677395,146,409,
 2026-12-24T19:00:10-03:00,atualizado,push,51673146180,146,587,credores 2026: <urlopen error timed out>
+2026-12-24T19:19:56-03:00,erro,push,51674562386,,1143,URLError: <urlopen error timed out>
