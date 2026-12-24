@@ -27,6 +27,10 @@ class Parser(unittest.TestCase):
         self.assertEqual(v[0][0], "1 - Receitas Correntes")
         self.assertEqual(v[0][1][-1], 36277114.88)
 
+    def test_codigo_interno_da_categoria(self):
+        l = lambda n: f"<a href=\"javascript:x('/pronimtb/index.asp?acao=3&amp;item=8&amp;visao=3&amp;ano=2024&amp;nivel=2&amp;idNatureza={n}');\">v</a>"
+        self.assertEqual(etl.ids_natureza(etl.Pagina(l(1) + l(1) + l(41))), ["1", "41"])
+
     def test_ignora_totais(self):
         h = "<table id='tbTabela'>" + linha("Totais", "R$ 1,00", "R$ 2,00") + linha("Saúde", "R$ 1,00", "R$ 2,00") + "</table>"
         self.assertEqual([n for n, _ in etl.valores(etl.Pagina(h).linhas, 2)], ["Saúde"])

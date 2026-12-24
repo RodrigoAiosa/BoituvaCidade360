@@ -191,6 +191,12 @@ class Portal:
 
 
 # ---------------------------------------------------------------- coleta
+def ids_natureza(p: Pagina) -> list[str]:
+    """Código interno de cada categoria de receita, lido do link "Mostrar Detalhes" (capital não é 2)."""
+    achados = (re.search(r"item=8&visao=3[^']*&idNatureza=(\d+)", h) for h in p.links)
+    return list(dict.fromkeys(m.group(1) for m in achados if m))
+
+
 # despesas: nome da visão -> consulta. Colunas finais: inicial, créditos, atualizada, empenhado, em liquidação, liquidado, pago
 DESPESAS = {
     "natureza": "acao=3&item=2&visao=2&nivel=1",
@@ -205,8 +211,7 @@ def coletar_periodo(portal: Portal, ano: int, ini: str, fim: str) -> dict:
     # receita: prev bruta, ded fundeb, ded demais, prev líquida, arrec bruta, ded fundeb, ded demais, arrec líquida
     receita = valores(pag.linhas, 8)
     origem = []
-    for nome, _ in receita:
-        cod = nome.split(" ")[0]
+    for cod in ids_natureza(pag):
         sub = portal.consulta(ano, ini, fim, f"acao=3&item=8&visao=3&nivel=2&idNatureza={cod}")
         origem += valores(sub.linhas, 8)
     out = {"receita": [[n, v[4], v[7], v[3]] for n, v in receita],          # nome, bruta, líquida, prevista
