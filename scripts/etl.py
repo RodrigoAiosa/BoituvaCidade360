@@ -293,7 +293,8 @@ def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[di
         except Exception as e:  # noqa: BLE001  (fornecedores não derrubam o resto do painel)
             avisos.append(f"credores {ano}: {e}")
             print(avisos[-1], flush=True)
-            return SEM_CREDORES
+            # falha do portal não apaga a lista já coletada
+            return antigos.get(str(ano), {}).get("credores", SEM_CREDORES)
 
     with ThreadPoolExecutor(PARALELO) as pool:
         for ano in range(ANO_INICIAL, hoje.year + 1):

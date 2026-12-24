@@ -1,4 +1,6 @@
 import sys, unittest
+from datetime import datetime
+from unittest import mock
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import etl
@@ -14,6 +16,20 @@ class Novidades(unittest.TestCase):
     def test_valor_diferente_e_novidade(self):
         outro = {"2026": dict(self.base["2026"], total={"receita": [["x", 2.0]]})}
         self.assertNotEqual(etl.numeros(self.base), etl.numeros(outro))
+
+    def test_falha_nos_credores_mantem_lista_anterior(self):
+        antiga = {"top": [["ACME LTDA", 10.0]], "outras_organizacoes": 0, "pessoas_e_nao_identificados": 0}
+        cheio = {"receita": [["x", 1, 1, 1]], "natureza": [["y", 1, 1, 1, 1]]}
+
+        def falha(*_):
+            raise OSError("timed out")
+
+        with mock.patch.object(etl, "ANO_INICIAL", 2026), \
+                mock.patch.object(etl, "coletar_periodo", lambda *_: dict(cheio)), \
+                mock.patch.object(etl, "coletar_credores", falha):
+            anos, _, avisos = etl.coletar(datetime(2026, 1, 5), {"2026": {"credores": antiga, "meses": {}}}, False, False)
+        self.assertEqual(anos["2026"]["credores"], antiga)
+        self.assertEqual(len(avisos), 1)
 
 
 if __name__ == "__main__":
