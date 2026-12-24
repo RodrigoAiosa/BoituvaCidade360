@@ -13,6 +13,7 @@
     <button class="tab on" data-t="geral">Visão Geral</button>
     <button class="tab" data-t="receitas">Receitas</button>
     <button class="tab" data-t="despesas">Despesas</button>
+    <button class="tab" data-t="analises">Análises</button>
     <button class="tab" data-t="fornecedores">Fornecedores</button>
     <button class="tab" data-t="metodologia">Metodologia</button>
   </nav>
@@ -47,6 +48,22 @@
         <div class="card"><h2>Detalhe</h2><div class="sub">No período filtrado</div><div class="rol"><table id="tDesp"></table></div></div>
       </section>
 
+      <section class="pane" id="p-analises">
+        <p class="nota" id="baseAn"></p>
+        <section class="kpis quatro" id="kpisAn"></section>
+        <div class="g g2">
+          <div class="card"><h2>Despesa paga por mês, ano contra ano</h2><div class="sub">Somente meses encerrados</div><div class="cv"><canvas id="cMensal"></canvas></div></div>
+          <div class="card"><h2>Despesa paga acumulada</h2><div class="sub">Ritmo de gasto ao longo do ano</div><div class="cv"><canvas id="cAcum"></canvas></div></div>
+        </div>
+        <div class="g g2">
+          <div class="card"><h2>Maiores aumentos (YoY)</h2><div class="sub">Por função, em reais pagos</div><div class="rol"><table id="tAlta"></table></div></div>
+          <div class="card"><h2>Maiores reduções (YoY)</h2><div class="sub">Por função, em reais pagos</div><div class="rol"><table id="tQueda"></table></div></div>
+        </div>
+        <p class="nota">Zero em um dos anos, ou queda grande em uma função com alta em outra, pode ser mudança de classificação no orçamento, e não corte ou gasto novo.</p>
+        <div class="card mb"><h2>Participação de cada função no gasto</h2><div class="sub">Quanto do total pago vai para cada área e o que mudou, em pontos percentuais (p.p.)</div><div class="rol"><table id="tPart"></table></div></div>
+        <div class="card"><h2>Mapa mensal por função</h2><div class="sub">Valor pago no ano selecionado; cor mais forte = mês mais caro daquela função. Abaixo de cada valor, o %MoM.</div><div class="rol"><table id="tMapa" class="mapa"></table></div></div>
+      </section>
+
       <section class="pane" id="p-fornecedores">
         <div class="card"><h2>Maiores recebedores (organizações)</h2><div class="sub">Valor pago no ano inteiro; o filtro de mês não se aplica</div><div class="rol"><table id="tForn"></table></div><p class="nota" id="forn"></p></div>
       </section>
@@ -57,6 +74,9 @@
           <dt>Empenhado, liquidado e pago</dt><dd>Etapas da despesa: valor reservado, serviço ou bem entregue, e dinheiro que saiu.</dd>
           <dt>Saldo</dt><dd>Arrecadado menos pago no período. Não é o saldo em conta bancária.</dd>
           <dt>Previsto e dotação</dt><dd>Previsão de receita e orçamento de despesa atualizados do ano inteiro.</dd>
+          <dt>%MoM</dt><dd>Variação sobre o mês anterior. Na visão de ano inteiro, refere-se ao último mês encerrado.</dd>
+          <dt>%YoY</dt><dd>Variação sobre o mesmo período do ano anterior. No ano em andamento, só entram os meses encerrados, nos dois anos. Fornecedores são comparados apenas entre anos encerrados.</dd>
+          <dt>Traço (–)</dt><dd>Sem base de comparação: mês em andamento, ano sem histórico ou valor anterior igual a zero.</dd>
           <dt>Fornecedores</dt><dd>Só organizações aparecem pelo nome. Pessoas físicas, MEIs e nomes não reconhecidos são somados sem identificação.</dd>
           <dt>Fonte</dt><dd>Telas de consulta do <a id="fonte" target="_blank" rel="noopener">portal de transparência</a>. Painel independente, sem vínculo com a Prefeitura.</dd>
         </dl></div>

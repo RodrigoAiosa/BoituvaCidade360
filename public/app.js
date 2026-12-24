@@ -7,6 +7,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const pct = (a, b) => b ? (100 * a / b).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–";
 const graficos = {};
 let D = null;
+const num = v => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const vari = (v, u = "%") => v == null ? '<span class="vz">–</span>'
+  : `<span class="${v > 0 ? "up" : v < 0 ? "down" : "vz"}">${v > 0 ? "▲ +" : v < 0 ? "▼ " : ""}${num(v)}${u}</span>`;
+const nomeMes = m => MESES[+m - 1];
+const periodo = ms => ms.length > 1 ? `${nomeMes(ms[0])}–${nomeMes(ms.at(-1))}` : ms.length ? nomeMes(ms[0]) : "–";
 
 function grafico(id, cfg) { if (!window.Chart) return; graficos[id]?.destroy(); graficos[id] = new Chart($(id), cfg); }
 
@@ -32,30 +37,38 @@ function tabela(id, cab, linhas) {
 
 function render() {
   const k = D.kpis, f = D.filtro;
-  const cartao = (t, v, s, cls = "") => `<div class="card kpi"><div class="t">${t}</div><div class="v ${cls}">${curto(v)}</div><div class="s" title="${brl(v)}">${s}</div></div>`;
+  const cartao = (t, v, s, campo, cls = "") => {
+    const x = D.variacao;
+    const linha = campo ? `<div class="s">MoM ${x.mes_ref ? nomeMes(x.mes_ref) : ""} ${vari(x.mom[campo])}<br>YoY ${periodo(x.meses)} ${vari(x.yoy[campo])}</div>` : "";
+    return `<div class="card kpi"><div class="t">${t}</div><div class="v ${cls}">${curto(v)}</div><div class="s" title="${brl(v)}">${s}</div>${linha}</div>`;
+  };
   $("kpis").innerHTML =
-    cartao("Arrecadado", k.arrecadado, f.mes ? "no mês" : `${pct(k.arrecadado, k.previsto)} do previsto`) +
-    cartao("Empenhado", k.empenhado, f.mes ? "no mês" : `${pct(k.empenhado, k.dotacao)} da dotação`) +
-    cartao("Liquidado", k.liquidado, `${pct(k.liquidado, k.empenhado)} do empenhado`) +
-    cartao("Pago", k.pago, `${pct(k.pago, k.liquidado)} do liquidado`) +
-    cartao("Saldo", k.saldo, "arrecadado − pago", k.saldo < 0 ? "neg" : "");
+    cartao("Arrecadado", k.arrecadado, f.mes ? "no mês" : `${pct(k.arrecadado, k.previsto)} do previsto`, "arrecadado") +
+    cartao("Empenhado", k.empenhado, f.mes ? "no mês" : `${pct(k.empenhado, k.dotacao)} da dotação`, "empenhado") +
+    cartao("Liquidado", k.liquidado, `${pct(k.liquidado, k.empenhado)} do empenhado`, "liquidado") +
+    cartao("Pago", k.pago, `${pct(k.pago, k.liquidado)} do liquidado`, "pago") +
+    cartao("Saldo", k.saldo, "arrecadado − pago", null, k.saldo < 0 ? "neg" : "");
 
   const meses = D.serie.map(s => MESES[+s.mes - 1]);
   barras("cSerie", meses, [["Arrecadado", D.serie.map(s => s.arrecadado), "#2e7d4f"], ["Pago", D.serie.map(s => s.pago), "#e0a030"]]);
   barras("cAnos", D.comparativo.map(c => c.ano), [["Arrecadado", D.comparativo.map(c => c.arrecadado), "#2e7d4f"], ["Pago", D.comparativo.map(c => c.pago), "#e0a030"]]);
   const ult = D.comparativo.at(-1);
   $("subComp").textContent = `Total de cada ano. ${ult.ano} vai até ${ult.ate}.`;
-  tabela("tMes", ["Mês", "Arrecadado", "Empenhado", "Liquidado", "Pago", "Saldo"],
-    D.serie.map(s => [MESES[+s.mes - 1], brl(s.arrecadado), brl(s.empenhado), brl(s.liquidado), brl(s.pago), brl(s.saldo)]));
+  tabela("tMes", ["Mês", "Arrecadado", "MoM", "YoY", "Empenhado", "Liquidado", "Pago", "MoM", "YoY", "Saldo"],
+    D.serie.map(s => [nomeMes(s.mes) + (s.parcial ? " (parcial)" : ""), brl(s.arrecadado), vari(s.mom.arrecadado), vari(s.yoy.arrecadado),
+      brl(s.empenhado), brl(s.liquidado), brl(s.pago), vari(s.mom.pago), vari(s.yoy.pago), brl(s.saldo)]));
 
   const o = D.receita_origem, tot = o.reduce((a, l) => a + l[2], 0);
   barras("cOrigem", o.map(l => l[0]), [["Arrecadação líquida", o.map(l => l[2]), "#2e7d4f"]], true);
-  tabela("tRec", ["Origem", "Bruta", "Líquida", "% do total"], o.map(l => [l[0], brl(l[1]), brl(l[2]), pct(l[2], tot)]));
+  const vr = D.var_receita;
+  tabela("tRec", ["Origem", "Bruta", "Líquida", "% do total", "MoM", "YoY"], o.map(l => [l[0], brl(l[1]), brl(l[2]), pct(l[2], tot), vari(vr[l[0]]?.mom), vari(vr[l[0]]?.yoy)]));
 
   renderDespesa();
+  renderAnalises();
   const c = D.credores;
-  tabela("tForn", ["Organização", "Pago no ano"], c.top.map(l => [l[0], brl(l[1])]));
-  $("forn").textContent = `Demais organizações: ${brl(c.outras_organizacoes)}. Pessoas físicas, MEIs e não identificados: ${brl(c.pessoas_e_nao_identificados)}.`;
+  tabela("tForn", ["Organização", "Pago no ano", "% do total", "YoY"], c.top.map(l => [l[0], brl(l[1]), l[2] == null ? "–" : num(l[2]) + "%", vari(l[3])]));
+  $("forn").textContent = `Demais organizações: ${brl(c.outras_organizacoes)}. Pessoas físicas, MEIs e não identificados: ${brl(c.pessoas_e_nao_identificados)}.` +
+    (c.comparavel ? " YoY em traço: a organização não estava entre as 50 maiores no ano anterior." : " Sem YoY: este exercício não tem base anual comparável.");
 
   $("datas").textContent = `Dados até ${D.meta.ate}. Portal atualizado em ${D.meta.portal_atualizado_em || "data não informada"}. Coleta em ${new Date(D.meta.atualizado_em).toLocaleString("pt-BR")}.`;
   $("fonte").href = D.meta.origem;
@@ -64,7 +77,52 @@ function render() {
 function renderDespesa() {
   const l = D.despesa[$("visao").value], tot = l.reduce((a, x) => a + x[3], 0);
   barras("cDesp", l.slice(0, 15).map(x => x[0]), [["Pago", l.slice(0, 15).map(x => x[3]), "#2e7d4f"]], true);
-  tabela("tDesp", ["Descrição", "Empenhado", "Liquidado", "Pago", "% do pago"], l.map(x => [x[0], brl(x[1]), brl(x[2]), brl(x[3]), pct(x[3], tot)]));
+  const v = D.var_despesa[$("visao").value];
+  tabela("tDesp", ["Descrição", "Empenhado", "Liquidado", "Pago", "% do pago", "MoM", "YoY"],
+    l.map(x => [x[0], brl(x[1]), brl(x[2]), brl(x[3]), pct(x[3], tot), vari(v[x[0]]?.mom), vari(v[x[0]]?.yoy)]));
+}
+
+function renderAnalises() {
+  const e = D.estudos, x = D.variacao, ant = e.ano_anterior, ano = D.filtro.ano;
+  const base = periodo(x.meses);
+  $("baseAn").textContent = x.parcial ? "O mês escolhido ainda está em andamento, por isso não há comparação."
+    : `Comparações: ${base}/${ano}` + (ant ? ` contra ${base}/${ant}.` : ". Não há ano anterior nos dados.");
+
+  const { atual: a, anterior: p } = e.indicadores;
+  const cartao = (t, v, s) => `<div class="card kpi"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const varia = (n, o) => o ? Math.round(1000 * (n - o) / Math.abs(o)) / 10 : null;
+  $("kpisAn").innerHTML = !a ? "" :
+    cartao("Média mensal paga", curto(a.media_mensal), `YoY ${vari(varia(a.media_mensal, p?.media_mensal))}`) +
+    cartao("Mês de maior gasto", nomeMes(a.pico_mes), `${curto(a.pico_valor)} pagos`) +
+    cartao("Peso do investimento", a.capital_pct == null ? "–" : num(a.capital_pct) + "%", `despesas de capital · ${vari(p ? a.capital_pct - p.capital_pct : null, " p.p.")}`) +
+    cartao("Pago no período", curto(a.media_mensal * e.meses_base.length), `${periodo(e.meses_base)}/${ano}`);
+
+  const cores = ["#b9d3c4", "#e0a030", "#1f6b46"], anos = Object.keys(e.mensal);
+  const cor = i => cores[cores.length - anos.length + i] || "#888";
+  barras("cMensal", MESES, anos.map((y, i) => [y, e.mensal[y], cor(i)]));
+  grafico("cAcum", { type: "line", options: opcoes(false),
+    data: { labels: MESES, datasets: anos.map((y, i) => ({ label: y, data: e.acumulado[y], borderColor: cor(i), backgroundColor: cor(i), tension: .2 })) } });
+
+  const f = Object.entries(D.var_despesa.funcao);
+  const mov = f.filter(([, v]) => v.delta != null);
+  const linha = ([n, v]) => [n, ...[v.anterior, v.atual, v.delta].map(z => `<span title="${brl(z)}">${curto(z)}</span>`), vari(v.yoy)];
+  const cab = ["Função", ant || "Anterior", ano, "Diferença", "YoY"];
+  tabela("tAlta", cab, mov.filter(([, v]) => v.delta > 0).sort((m, n) => n[1].delta - m[1].delta).slice(0, 6).map(linha));
+  tabela("tQueda", cab, mov.filter(([, v]) => v.delta < 0).sort((m, n) => m[1].delta - n[1].delta).slice(0, 6).map(linha));
+
+  const tA = f.reduce((s, [, v]) => s + v.atual, 0), tP = f.reduce((s, [, v]) => s + (v.anterior || 0), 0);
+  tabela("tPart", ["Função", "Pago", "Participação", "No ano anterior", "Mudança"],
+    f.filter(([, v]) => v.atual || v.anterior).sort((m, n) => n[1].atual - m[1].atual).map(([n, v]) => {
+      const sa = tA ? 100 * v.atual / tA : 0, sp = v.anterior != null && tP ? 100 * v.anterior / tP : null;
+      return [n, brl(v.atual), `<span class="barra" style="width:${sa}px"></span>${num(sa)}%`, sp == null ? "–" : num(sp) + "%", vari(sp == null ? null : sa - sp, " p.p.")];
+    }));
+
+  const fechados = D.serie.map(s => !s.parcial);
+  tabela("tMapa", ["Função", ...D.serie.map(s => nomeMes(s.mes) + (s.parcial ? "*" : ""))],
+    e.mapa.map(([nome, v]) => {
+      const max = Math.max(...v, 1);
+      return [nome, ...v.map((n, i) => `<div class="cel" style="background:rgba(46,125,79,${(.45 * Math.max(n, 0) / max).toFixed(2)})" title="${brl(n)}">${curto(n)}<small>${i && fechados[i] ? vari(varia(n, v[i - 1])) : "&nbsp;"}</small></div>`)];
+    }));
 }
 
 async function carregar() {
