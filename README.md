@@ -18,9 +18,13 @@ de cada página e confere se os totais de despesa fecham entre si; se algo diver
 
 1. Vercel: **Add New → Project**, importe este repositório (sem build command).
 2. GitHub: **Settings → Actions → General → Workflow permissions → Read and write**.
-3. Atualização diária: no [cron-job.org](https://cron-job.org), chame o `workflow_dispatch` como no ReclamacaoAnatel:
+3. Atualização diária: o workflow roda sozinho todos os dias às **05:33 (Brasília)** pelo agendador do GitHub Actions
+   (o início pode atrasar). Cada execução grava uma linha em `logs/atualizacoes.csv` (`atualizado`, `sem_novidades` ou
+   `erro`); `data/dados.json` só muda quando há valores novos.
+   Para horário exato, como no ReclamacaoAnatel, use o [cron-job.org](https://cron-job.org) chamando
    `POST https://api.github.com/repos/RodrigoAiosa/BoituvaCidade360/actions/workflows/atualizar-dados.yml/dispatches`
-   com `{"ref":"main"}` e um token fine-grained com permissão **Actions: Read and write**.
+   com `{"ref":"main"}` e um token fine-grained (**Actions: Read and write**), e retire o `schedule` do workflow para não
+   rodar duas vezes.
 
 ## Rodar localmente
 

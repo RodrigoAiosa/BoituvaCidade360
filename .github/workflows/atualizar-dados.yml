@@ -1,6 +1,8 @@
 name: Atualizar dados (portal de Boituva)
 
 on:
+  schedule:
+    - cron: "33 8 * * *"      # todos os dias às 05:33 de Brasília (08:33 UTC); o GitHub pode atrasar o início
   workflow_dispatch:          # botão "Run workflow" ou disparo externo (cron-job.org), como no ReclamacaoAnatel
   push:
     branches: [main]

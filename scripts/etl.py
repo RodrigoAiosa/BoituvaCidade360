@@ -318,6 +318,11 @@ def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[di
     return anos, sum(p.pedidos for p in portais), avisos
 
 
+def numeros(anos: dict) -> dict:
+    """O que conta como novidade: os valores. A data final do período e o carimbo do portal mudam sozinhos."""
+    return {a: {k: v for k, v in d.items() if k not in ("ate", "portal_atualizado_em")} for a, d in anos.items()}
+
+
 def registrar(**st):
     cols = ["data_hora_brasilia", "status", "gatilho", "run_id", "requisicoes", "duracao_segundos", "mensagem"]
     LOG_CSV.parent.mkdir(exist_ok=True)
@@ -339,7 +344,7 @@ def main():
             print("já há dados; carga rápida dispensada")
             return
         anos, pedidos, avisos = coletar(datetime.now(BRT), antigo.get("anos", {}), rapido, tudo)
-        mudou = antigo.get("anos") != anos
+        mudou = numeros(antigo.get("anos", {})) != numeros(anos)
         if mudou:
             DADOS.parent.mkdir(exist_ok=True)
             DADOS.write_text(json.dumps({"atualizado_em": datetime.now(BRT).isoformat(timespec="seconds"), "origem": BASE,
