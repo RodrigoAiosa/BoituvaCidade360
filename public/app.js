@@ -6,7 +6,7 @@ const curto = v => "R$ " + v.toLocaleString("pt-BR", { notation: "compact", maxi
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (a, b) => b ? (100 * a / b).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–";
 const graficos = {};
-let D = null;
+let D = null, capaPronta = false;
 const num = v => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const vari = (v, u = "%") => v == null ? '<span class="vz">–</span>'
   : `<span class="${v > 0 ? "up" : v < 0 ? "down" : "vz"}">${v > 0 ? "▲ +" : v < 0 ? "▼ " : ""}${num(v)}${u}</span>`;
@@ -70,6 +70,11 @@ function render() {
   $("forn").textContent = `Demais organizações: ${brl(c.outras_organizacoes)}. Pessoas físicas, MEIs e não identificados: ${brl(c.pessoas_e_nao_identificados)}.` +
     (c.comparavel ? " YoY em traço: a organização não estava entre as 50 maiores no ano anterior." : " Sem YoY: este exercício não tem base anual comparável.");
 
+  const quando = v => v ? new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " às") + " (Brasília)" : "–";
+  if (!capaPronta) {   // a capa mostra sempre o exercício mais recente
+    capaPronta = true;
+    $("capaAte").textContent = D.meta.ate; $("capaCarga").textContent = quando(D.meta.atualizado_em); $("capaVerif").textContent = quando(D.meta.verificado_em);
+  }
   $("datas").textContent = `Dados até ${D.meta.ate}. Portal atualizado em ${D.meta.portal_atualizado_em || "data não informada"}. Coleta em ${new Date(D.meta.atualizado_em).toLocaleString("pt-BR")}.`;
   $("fonte").href = D.meta.origem;
 }
@@ -124,6 +129,19 @@ function renderAnalises() {
       return [nome, ...v.map((n, i) => `<div class="cel" style="background:rgba(46,125,79,${(.45 * Math.max(n, 0) / max).toFixed(2)})" title="${brl(n)}">${curto(n)}<small>${i && fechados[i] ? vari(varia(n, v[i - 1])) : "&nbsp;"}</small></div>`)];
     }));
 }
+
+function rota() {
+  const painel = location.hash === "#painel";
+  $("capa").style.display = painel ? "none" : ""; $("painel").style.display = painel ? "block" : "none";
+  window.scrollTo(0, 0);
+  if (painel) requestAnimationFrame(() => Object.values(graficos).forEach(g => g.resize()));
+}
+addEventListener("hashchange", rota); rota();
+document.addEventListener("click", e => {
+  const b = e.target.closest(".capa .i");
+  document.querySelectorAll(".capa .dt.aberto").forEach(x => { if (!b || x !== b.parentElement) x.classList.remove("aberto"); });
+  if (b) b.parentElement.classList.toggle("aberto");
+});
 
 async function carregar() {
   try {

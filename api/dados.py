@@ -195,6 +195,9 @@ class handler(BaseHTTPRequestHandler):
                 body, status = {"erro": "A primeira coleta de dados ainda não foi concluída."}, 503
             else:
                 body, status = montar(parse_qs(urlparse(self.path).query), json.loads(DADOS.read_text(encoding="utf-8"))), 200
+                verificacao = DADOS.with_name("verificacao.json")
+                body["meta"]["verificado_em"] = (json.loads(verificacao.read_text(encoding="utf-8"))["verificado_em"]
+                                                 if verificacao.exists() else body["meta"]["atualizado_em"])
         except Exception as exc:  # noqa: BLE001
             body, status = {"erro": f"{type(exc).__name__}: {exc}"}, 500
         out = json.dumps(body, ensure_ascii=False).encode()

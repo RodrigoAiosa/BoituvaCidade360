@@ -8,18 +8,31 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<div class="app">
+<section class="capa" id="capa" aria-label="Capa">
+  <div class="wrap">
+    <img src="capa.svg" alt="Dashboard Boituva — Contas Públicas" width="1590" height="892">
+    <div class="info" role="note" aria-label="Sobre a atualização dos dados">
+      <b>Sobre a atualização dos dados</b>
+      <p>A fonte é o portal de transparência da Prefeitura de Boituva. O painel mostra o que o portal publicava na última coleta; sem novidades lá, os números permanecem os mesmos.</p>
+      <p>Lançamentos podem entrar no portal com atraso, por isso os meses recentes ainda podem mudar.</p>
+      <p class="datas"><span class="dt"><button type="button" class="i" aria-label="O que significa: Dados atualizados até">i</button>Dados atualizados até: <strong id="capaAte">–</strong><em class="tip" role="tooltip">Data final do período consultado no portal.</em></span><span class="dt"><button type="button" class="i" aria-label="O que significa: Última carga de dados">i</button>Última carga de dados: <strong id="capaCarga">–</strong><em class="tip" role="tooltip">Quando o painel recebeu números novos pela última vez.</em></span><span class="dt"><button type="button" class="i" aria-label="O que significa: Última verificação no portal">i</button>Última verificação no portal: <strong id="capaVerif">–</strong><em class="tip" role="tooltip">Quando o portal foi consultado pela última vez, com ou sem números novos.</em></span></p>
+    </div>
+    <a class="btn" href="#painel">Acessar o Painel
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></a>
+  </div>
+</section>
+<div class="app" id="painel">
   <nav class="tabs">
-    <button class="tab on" data-t="geral">Visão Geral</button>
-    <button class="tab" data-t="receitas">Receitas</button>
-    <button class="tab" data-t="despesas">Despesas</button>
-    <button class="tab" data-t="analises">Análises</button>
-    <button class="tab" data-t="fornecedores">Fornecedores</button>
-    <button class="tab" data-t="metodologia">Metodologia</button>
+    <button class="tab on" data-t="geral"><svg viewBox="0 0 24 24"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></svg>Visão Geral</button>
+    <button class="tab" data-t="receitas"><svg viewBox="0 0 24 24"><path d="M12 3l7 8h-4v9H9v-9H5z"/></svg>Receitas</button>
+    <button class="tab" data-t="despesas"><svg viewBox="0 0 24 24"><path d="M12 21l-7-8h4V4h6v9h4z"/></svg>Despesas</button>
+    <button class="tab" data-t="analises"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 6-7 2 2-8 9-4-4-4 4z"/></svg>Análises</button>
+    <button class="tab" data-t="fornecedores"><svg viewBox="0 0 24 24"><path d="M3 21V9l6 4V9l6 4V4h6v17z"/></svg>Fornecedores</button>
+    <button class="tab" data-t="metodologia"><svg viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm2 2v11.2A3 3 0 0 1 8 16h9V6a1 1 0 0 0-1-1zm1 13a1 1 0 0 0 0 2h9v-2z"/></svg>Metodologia</button>
   </nav>
   <div class="moldura">
     <aside>
-      <div class="marca">Boituva<small>Contas públicas</small></div>
+      <a class="marca" href="#capa" title="Voltar à capa">Boituva<small>Contas públicas</small></a>
       <label>Ano<select id="ano"></select></label>
       <label>Mês<select id="mes"></select></label>
       <p class="dica" id="datas"></p>

@@ -344,6 +344,8 @@ def main():
             DADOS.parent.mkdir(exist_ok=True)
             DADOS.write_text(json.dumps({"atualizado_em": datetime.now(BRT).isoformat(timespec="seconds"), "origem": BASE,
                                          "anos": anos}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (DADOS.parent / "verificacao.json").write_text(json.dumps(
+            {"verificado_em": datetime.now(BRT).isoformat(timespec="seconds")}), encoding="utf-8")
         registrar(status="atualizado" if mudou else "sem_novidades", requisicoes=pedidos,
                   duracao_segundos=round(time.time() - t0), mensagem=("totais anuais " if rapido else "") + "; ".join(avisos)[:250])
     except Exception as e:  # noqa: BLE001
