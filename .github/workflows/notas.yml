@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main        # o ponto mais novo ao começar, não o de quando a execução entrou na fila
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,7 +40,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/notas-*.json
-          git diff --cached --quiet || (git commit -m "chore(data): notas fiscais" && git pull --rebase -q && git push)
+          git diff --cached --quiet || (git commit -m "chore(data): notas fiscais" && git pull --rebase -q -X theirs && git push)
       - name: Continuar se faltar
         if: ${{ github.event_name != 'push' && !inputs.limite }}
         env:
