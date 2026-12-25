@@ -109,3 +109,11 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 .card.nf{margin-top:14px}
 #tNF td small{display:block;font-size:11px;color:var(--mut);font-weight:400}
 #tNF td:first-child{min-width:260px}
+.nf-i{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:help;border-bottom:1px dotted var(--mut)}
+.nf-i.alerta{color:#b45309;border:0;font-size:14px}
+#dicaNF{position:fixed;z-index:20;width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:12px 14px;background:#134077;color:#fff;border-radius:10px;box-shadow:0 8px 24px #0005;font-size:12px;line-height:1.4;pointer-events:none}
+#dicaNF h4{margin:0 0 6px;font-size:13px}
+#dicaNF div{display:flex;justify-content:space-between;gap:12px;padding:2px 0;border-top:1px solid #ffffff22}
+#dicaNF span{color:#c4d9ef;flex:none}
+#dicaNF b{text-align:right;font-weight:600}
+#dicaNF p.alerta{margin:8px 0 2px;color:#ffd08a}

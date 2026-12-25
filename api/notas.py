@@ -25,11 +25,15 @@ def montar(q, base):
                                   *(n[1] for l in e["liqs"] for n in l["notas"])]))
         if not all(t in texto for t in termos):
             continue
+        v = e.get("v", [0, 0, 0, 0])
+        totais = {"empenhado": v[0], "liquidado": v[1], "pago": v[2],
+                  "liquidado_detalhe": round(sum(l["valor"] for l in e["liqs"]), 2),
+                  "pago_detalhe": round(sum(l["pago"] + l["retido"] for l in e["liqs"]), 2)}
         for l in e["liqs"]:
             if not l["valor"] and not l["pago"] and not l["retido"]:
                 continue
             linhas.append({"fornecedor": e["fornecedor"], "servico": e["servico"], "itens": e["itens"],
-                           "secretaria": e["secretaria"], "contrato": e["contrato"], "empenho": e["numero"],
+                           "secretaria": e["secretaria"], "contrato": e["contrato"], "empenho": e["numero"], "empenho_em": e.get("data", ""), "totais": totais,
                            "liquidado_em": l["data"], "notas": l["notas"], "valor": l["valor"], "retido": l["retido"],
                            "pago": l["pago"], "pago_em": l["pago_em"],
                            "saldo": round(l["valor"] - l["retido"] - l["pago"], 2), "conferir": e.get("conferir", False)})
