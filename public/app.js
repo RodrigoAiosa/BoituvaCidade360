@@ -72,9 +72,9 @@ async function carregarNF() {
     if (vez !== carregarNF.vez) return;
     if (!r.ok) throw new Error(j.erro);
     carregarNF.linhas = j.linhas; dicaNF.hidden = true;
-    $("tNF").innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` + (j.linhas.map((l, i) => `<tr>
-      <td><b>${esc(l.fornecedor)}</b><small>${esc(l.servico.replace(/^[\d.]+ - /, ""))} · ${esc(l.secretaria)} · empenho ${esc(l.empenho)}${l.conferir ? ` <button type="button" class="nf-i alerta" data-i="${i}" aria-label="Por que este empenho não fecha">⚠</button>` : ""}</small></td>
-      <td><button type="button" class="nf-i" data-i="${i}" aria-label="Detalhes da nota">${l.notas.map(n => `${esc(n[1])} <small>${esc(n[2])}</small>`).join("") || '<span class="vz">sem nota</span>'}</button></td>
+    $("tNF").innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` + (j.linhas.map((l, i) => `<tr class="nf-linha" data-i="${i}">
+      <td><a href="${esc(paginaNF(l))}" target="_blank" rel="noopener"><b>${esc(l.fornecedor)}</b></a><small>${esc(l.servico.replace(/^[\d.]+ - /, ""))} · ${esc(l.secretaria)} · empenho ${esc(l.empenho)}${l.conferir ? ` <span class="nf-al">⚠</span>` : ""}</small></td>
+      <td>${l.notas.map(n => `${esc(n[1])} <small>${esc(n[2])}</small>`).join("") || '<span class="vz">sem nota</span>'}</td>
       <td>${esc(l.liquidado_em)}</td><td>${brl(l.valor)}</td><td>${brl(l.retido)}</td>
       <td>${brl(l.pago)}${l.pago_em ? `<small>${esc(l.pago_em)}</small>` : ""}</td><td>${brl(l.saldo)}</td></tr>`).join("")
       || `<tr><td colspan="7">Nada encontrado.</td></tr>`) + "</tbody>";
@@ -87,12 +87,13 @@ async function carregarNF() {
     $("tNF").innerHTML = ""; $("nfQtd").textContent = ""; $("nfNota").textContent = e.message;
   }
 }
-// tooltip com os detalhes da nota: passar o mouse, focar ou tocar no número ou no ⚠
+// linha da nota: o mouse sobre ela mostra o tooltip; o clique abre a página de detalhes
+const paginaNF = l => "nota.html?" + new URLSearchParams({ ano: D.filtro.ano, chave: l.chave, i: l.i });
 const dicaNF = document.body.appendChild(Object.assign(document.createElement("div"), { id: "dicaNF", hidden: true }));
 dicaNF.setAttribute("role", "tooltip");
 
-function abrirDicaNF(alvo) {
-  const l = carregarNF.linhas[alvo.dataset.i], t = l.totais;
+function abrirDicaNF(tr, x, y) {
+  const l = carregarNF.linhas[tr.dataset.i], t = l.totais;
   const par = (r, v) => v ? `<div><span>${r}</span><b>${v}</b></div>` : "";
   const difere = (a, b) => Math.abs(a - b) > 1;
   const confere = !l.conferir ? "" : `<p class="alerta">⚠ O detalhe não fecha com os totais do empenho no portal.</p>` +
@@ -104,19 +105,32 @@ function abrirDicaNF(alvo) {
     par("Pago ao fornecedor", brl(l.pago) + (l.pago_em ? ` em ${esc(l.pago_em)}` : "")) + par("Saldo", brl(l.saldo)) +
     par("Empenho", `${esc(l.empenho)}${l.empenho_em ? ` de ${esc(l.empenho_em)}` : ""}`) +
     par("Secretaria", esc(l.secretaria)) + par("Contrato", esc(l.contrato)) + par("Serviço", esc(l.servico)) +
-    par("Itens", esc(l.itens.join("; ").slice(0, 300))) + confere;
-  dicaNF.hidden = false; abrirDicaNF.em = Date.now();
-  const r = alvo.getBoundingClientRect(), w = dicaNF.offsetWidth, h = dicaNF.offsetHeight;
-  dicaNF.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8)) + "px";
-  dicaNF.style.top = Math.max(8, r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + "px";
+    par("Itens", esc(l.itens.join("; ").slice(0, 300))) + confere + `<p class="dica-clique">Clique na linha para ver todos os detalhes.</p>`;
+  dicaNF.hidden = false;
+  posicionarDicaNF(tr, x, y);
+}
+// acompanha o mouse; no teclado, fica junto da linha
+function posicionarDicaNF(tr, x, y) {
+  if (x === undefined) { const r = tr.getBoundingClientRect(); x = r.left; y = r.bottom; }
+  const w = dicaNF.offsetWidth, h = dicaNF.offsetHeight, larg = document.documentElement.clientWidth;
+  dicaNF.style.left = Math.max(8, x + 16 + w > larg ? x - w - 16 : x + 16) + "px";
+  dicaNF.style.top = Math.max(8, Math.min(y + 12, innerHeight - h - 8)) + "px";
 }
 const fecharDicaNF = () => { dicaNF.hidden = true; };
-["mouseover", "focusin", "click"].forEach(ev => $("tNF").addEventListener(ev, e => { const b = e.target.closest(".nf-i"); if (b) abrirDicaNF(b); }));
-["mouseout", "focusout"].forEach(ev => $("tNF").addEventListener(ev, e => { const b = e.target.closest(".nf-i"); if (b && !b.contains(e.relatedTarget)) fecharDicaNF(); }));
-document.addEventListener("click", e => { if (!e.target.closest(".nf-i")) fecharDicaNF(); });
+const linhaNF = e => e.target.closest("tr.nf-linha");
+// no toque não há "passar o mouse": o toque abre a página
+$("tNF").addEventListener("pointerover", e => { const tr = linhaNF(e); if (tr && e.pointerType === "mouse" && !tr.contains(e.relatedTarget)) abrirDicaNF(tr, e.clientX, e.clientY); });
+$("tNF").addEventListener("pointermove", e => { if (linhaNF(e) && !dicaNF.hidden) posicionarDicaNF(linhaNF(e), e.clientX, e.clientY); });
+$("tNF").addEventListener("pointerout", e => { const tr = linhaNF(e); if (tr && !tr.contains(e.relatedTarget)) fecharDicaNF(); });
+$("tNF").addEventListener("focusin", e => { if (linhaNF(e) && e.target.matches(":focus-visible")) abrirDicaNF(linhaNF(e)); });
+$("tNF").addEventListener("focusout", fecharDicaNF);
+$("tNF").addEventListener("click", e => {
+  const tr = linhaNF(e);
+  if (!tr || e.target.closest("a") || String(getSelection())) return;   // o link abre sozinho; não atrapalha quem seleciona texto
+  fecharDicaNF(); window.open(paginaNF(carregarNF.linhas[tr.dataset.i]), "_blank", "noopener");
+});
 document.addEventListener("keydown", e => { if (e.key === "Escape") fecharDicaNF(); });
-// a rolagem que o próprio toque/foco provoca não fecha o tooltip recém-aberto
-addEventListener("scroll", () => { if (Date.now() - abrirDicaNF.em > 300) fecharDicaNF(); }, true);
+addEventListener("scroll", fecharDicaNF, true);
 
 let esperaNF;
 $("nfAlerta").addEventListener("click", e => {

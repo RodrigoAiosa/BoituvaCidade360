@@ -17,11 +17,20 @@ def iso(d):
     return d[6:] + d[3:5] + d[:2]
 
 
+def um(q, base):
+    """Um empenho inteiro, para a página de detalhes de uma linha."""
+    e = base["empenhos"].get((q.get("chave") or [""])[0])
+    i = (q.get("i") or ["0"])[0]
+    if not e or not i.isdigit() or int(i) >= len(e["liqs"]):
+        return None
+    return {"empenho": e, "i": int(i), "atualizado_em": base.get("atualizado_em", "")}
+
+
 def montar(q, base):
     termos = simples((q.get("q") or [""])[0]).split()
     so_alerta = (q.get("alerta") or [""])[0] == "1"
     linhas = []
-    for e in base["empenhos"].values():
+    for chave, e in base["empenhos"].items():
         if so_alerta and not e.get("conferir"):
             continue
         texto = simples(" ".join([e["fornecedor"], e["servico"], e["secretaria"], e["numero"], *e["itens"],
@@ -32,10 +41,10 @@ def montar(q, base):
         totais = {"empenhado": v[0], "liquidado": v[1], "pago": v[2],
                   "liquidado_detalhe": round(sum(l["valor"] for l in e["liqs"]), 2),
                   "pago_detalhe": round(sum(l["pago"] + l["retido"] for l in e["liqs"]), 2)}
-        for l in e["liqs"]:
+        for i, l in enumerate(e["liqs"]):
             if not l["valor"] and not l["pago"] and not l["retido"]:
                 continue
-            linhas.append({"fornecedor": e["fornecedor"], "servico": e["servico"], "itens": e["itens"],
+            linhas.append({"chave": chave, "i": i, "fornecedor": e["fornecedor"], "servico": e["servico"], "itens": e["itens"],
                            "secretaria": e["secretaria"], "contrato": e["contrato"], "empenho": e["numero"], "empenho_em": e.get("data", ""), "totais": totais,
                            "liquidado_em": l["data"], "notas": l["notas"], "valor": l["valor"], "retido": l["retido"],
                            "pago": l["pago"], "pago_em": l["pago_em"],
@@ -55,7 +64,10 @@ class handler(BaseHTTPRequestHandler):
         try:
             arq = PASTA / f"notas-{int(ano)}.json"
             if arq.exists():
-                body, status = montar(q, json.loads(arq.read_text(encoding="utf-8"))), 200
+                base = json.loads(arq.read_text(encoding="utf-8"))
+                body, status = (um(q, base), 200) if "chave" in q else (montar(q, base), 200)
+                if body is None:
+                    body, status = {"erro": "Lançamento não encontrado."}, 404
             else:
                 body, status = {"erro": f"As notas de {int(ano)} ainda não foram coletadas."}, 404
         except ValueError:

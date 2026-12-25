@@ -105,11 +105,11 @@ ROTULOS = {"Unidade:": "secretaria", "Função:": "funcao", "Desdobramento da De
 AJUDA = "Usar o Ctrl"
 
 
-LEITURA = 2  # suba quando mudar a leitura do detalhe: o que não fechava é relido
+LEITURA = 3  # suba quando mudar a leitura do detalhe: o que foi lido antes é relido
 
 
 def defasado(d: dict) -> bool:
-    return bool(d.get("conferir")) and d.get("leitura") != LEITURA
+    return d.get("leitura") != LEITURA
 
 
 def detalhe(linhas) -> dict:
@@ -141,11 +141,14 @@ def detalhe(linhas) -> dict:
             movs[secao].append(c)
 
     # no estorno, a coluna da liquidação traz o número do pagamento (ou retenção) que está sendo desfeito
-    pagos, retido = {}, {}
+    pagos, retido, lancs = {}, {}, {}
     for nome, destino in (("pagos", pagos), ("retido", retido)):
         origem = {c[1]: c[2] for c in movs[nome] if c[2] in liqs}
         for c in movs[nome]:
-            p = destino.setdefault(origem.get(c[2], c[2]), [0.0, ""])
+            liq = origem.get(c[2], c[2])
+            lancs.setdefault(liq, []).append([c[0], "Pagamento" if nome == "pagos" else "Retenção", c[1], c[3],
+                                              round(dinheiro(c[4]), 2), round(dinheiro(c[5]), 2)])
+            p = destino.setdefault(liq, [0.0, ""])
             p[0] += dinheiro(c[4]) - dinheiro(c[5])
             if dinheiro(c[4]) and c[0][6:] + c[0][3:5] + c[0][:2] > p[1][6:] + p[1][3:5] + p[1][:2]:
                 p[1] = c[0]
@@ -161,7 +164,8 @@ def detalhe(linhas) -> dict:
     d["itens"] = list(dict.fromkeys(itens))[:12]
     d["liqs"] = [{"data": l["data"], "valor": round(l["valor"], 2), "notas": l.get("notas", []),
                   "pago": round(pagos.get(k, [0])[0], 2), "retido": round(retido.get(k, [0])[0], 2),
-                  "pago_em": pagos.get(k, [0, ""])[1]} for k, l in liqs.items()]
+                  "pago_em": pagos.get(k, [0, ""])[1],
+                  "num": k, "hist": l["hist"], "lancamentos": lancs.get(k, [])} for k, l in liqs.items()]
     return d
 
 

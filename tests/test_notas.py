@@ -67,6 +67,17 @@ class Estorno(unittest.TestCase):
         self.assertEqual((liq["pago"], liq["pago_em"]), (22000.0, "10/08/2026"))
 
 
+class PaginaDeDetalhe(unittest.TestCase):
+    def test_guarda_lancamentos_e_devolve_o_empenho_da_linha(self):
+        d = notas.detalhe(notas.Linhas(HTML).linhas)
+        l = d["liqs"][0]
+        self.assertEqual((l["num"], l["hist"], len(l["lancamentos"])), ("1298695", "NF - 1187 de 15/09/2026", 4))
+        base = {"empenhos": {"P|1": d}}
+        self.assertEqual(api.um({"chave": ["P|1"], "i": ["0"]}, base)["empenho"], d)
+        self.assertIsNone(api.um({"chave": ["P|1"], "i": ["9"]}, base))
+        self.assertIsNone(api.um({"chave": ["x"]}, base))
+
+
 class SessaoNova(unittest.TestCase):
     def test_abre_a_lista_de_credores_antes_de_qualquer_pagina(self):
         pedidos = []
