@@ -226,7 +226,8 @@ def coletar_periodo(portal: Portal, ano: int, ini: str, fim: str) -> dict:
     for chave in ("funcao", "orgao", "fonte"):
         for i in (1, 2, 3):
             if abs(soma(chave, i) - soma("natureza", i)) > 1:
-                raise RuntimeError(f"{ano} {ini}: despesa por {chave} não fecha com natureza")
+                raise RuntimeError(f"{ano} {ini}: despesa por {chave} não fecha com natureza "
+                                   f"(coluna {i}: {soma(chave, i):.2f} x {soma('natureza', i):.2f})")
     if receita and abs(soma("origem", 2) - soma("receita", 2)) > 1:
         raise RuntimeError(f"{ano} {ini}: receita por origem não fecha com categoria")
     upd = re.search(r"ltima Atualiza\S+ em:?\s*(\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2})", pag.plano)
