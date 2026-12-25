@@ -39,7 +39,7 @@
     if (q) {
       const p = a.rgf[q];
       cartoes.push(cartao("Pessoal do Executivo", p.pct, p.max ?? 54, 70, statusPessoal(p),
-        `Máximo de ${p.max ?? 54}% da receita corrente líquida (alerta ${p.alerta ?? 48.6}%, prudencial ${p.prudencial ?? 51.3}%) · ${mi(p.valor)} em 12 meses`));
+        `Máximo de ${p.max ?? 54}% da receita corrente líquida (alerta ${(p.alerta ?? 48.6).toLocaleString("pt-BR")}%, prudencial ${(p.prudencial ?? 51.3).toLocaleString("pt-BR")}%) · ${mi(p.valor)} em 12 meses`));
     }
     el("limSit").textContent = cartoes.length
       ? `${ano}: ${b ? `educação e saúde até o ${BIM(b)}` : "sem demonstrativo de educação e saúde"}; ${q ? `pessoal até o ${QUAD(q)}` : "sem demonstrativo de pessoal"}.`
