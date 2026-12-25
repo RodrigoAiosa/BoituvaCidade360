@@ -246,7 +246,15 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
     if ano < hoje.year and dados.get("completo"):
         return 0, 0
     nomes = {n for n in top if not IGNORAR.match(n.upper())}
-    lista = fornecedores(sessao, ano, ini, fim, nomes)
+    for tentativa in range(1, 4):        # o portal às vezes demora demais para responder
+        try:
+            lista = fornecedores(sessao, ano, ini, fim, nomes)
+            break
+        except OSError as e:             # URLError e tempo esgotado
+            if tentativa == 3:
+                raise
+            print(f"{ano} lista de credores: {e}; nova tentativa", flush=True)
+            time.sleep(30 * tentativa)
     print(f"{ano}: {len(lista)} de {len(nomes)} fornecedores localizados", flush=True)
 
     def do_fornecedor(item):

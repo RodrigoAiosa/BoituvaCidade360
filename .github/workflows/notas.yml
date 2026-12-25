@@ -36,6 +36,7 @@ jobs:
         timeout-minutes: 35
         run: python scripts/notas.py --minutos 20 ${{ github.event_name == 'push' && '--limite 16' || inputs.limite && format('--limite {0}', inputs.limite) || '' }}
       - name: Gravar
+        if: ${{ !cancelled() }}    # guarda o que foi lido mesmo se a coleta falhar no meio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
