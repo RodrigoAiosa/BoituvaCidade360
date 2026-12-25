@@ -105,7 +105,7 @@ function abrirDicaNF(alvo) {
     par("Empenho", `${esc(l.empenho)}${l.empenho_em ? ` de ${esc(l.empenho_em)}` : ""}`) +
     par("Secretaria", esc(l.secretaria)) + par("Contrato", esc(l.contrato)) + par("Serviço", esc(l.servico)) +
     par("Itens", esc(l.itens.join("; ").slice(0, 300))) + confere;
-  dicaNF.hidden = false;
+  dicaNF.hidden = false; abrirDicaNF.em = Date.now();
   const r = alvo.getBoundingClientRect(), w = dicaNF.offsetWidth, h = dicaNF.offsetHeight;
   dicaNF.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8)) + "px";
   dicaNF.style.top = Math.max(8, r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + "px";
@@ -115,7 +115,8 @@ const fecharDicaNF = () => { dicaNF.hidden = true; };
 ["mouseout", "focusout"].forEach(ev => $("tNF").addEventListener(ev, e => { const b = e.target.closest(".nf-i"); if (b && !b.contains(e.relatedTarget)) fecharDicaNF(); }));
 document.addEventListener("click", e => { if (!e.target.closest(".nf-i")) fecharDicaNF(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") fecharDicaNF(); });
-addEventListener("scroll", fecharDicaNF, true);
+// a rolagem que o próprio toque/foco provoca não fecha o tooltip recém-aberto
+addEventListener("scroll", () => { if (Date.now() - abrirDicaNF.em > 300) fecharDicaNF(); }, true);
 
 let esperaNF;
 $("buscaNF").addEventListener("input", () => { clearTimeout(esperaNF); esperaNF = setTimeout(() => D && carregarNF(), 300); });
