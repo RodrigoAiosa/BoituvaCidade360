@@ -70,3 +70,26 @@ class SessaoNova(unittest.TestCase):
             notas.Sessoes().ler(2026, "01/01/2026", "25/12/2026", "index.asp?visao=2")
         self.assertIn("visao=1", pedidos[0])
         self.assertEqual(pedidos[1], "index.asp?visao=2")
+
+
+class ColetaPorFornecedor(unittest.TestCase):
+    def test_grava_por_lote_e_nao_rele_fornecedor_sem_mudanca(self):
+        lista = {"A": [("u1", 10.0, ["R$ 10,00"] * 5)], "B": [("u2", 5.0, ["R$ 5,00"] * 5)]}
+        emp = lambda s, a, i, f, url: [{"data": "01/01/2026", "numero": url, "ug": "PM", "v": [1, 1, 10.0 if url == "u1" else 5.0, 0], "url": "d" + url}]
+
+        class Sessao:
+            def ler(self, *a):
+                return ""
+
+        class Pool:
+            map = staticmethod(lambda f, itens: [f(x) for x in itens])
+
+        import tempfile, time
+        from datetime import datetime
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(notas, "PASTA", Path(pasta)), \
+                mock.patch.object(notas, "fornecedores", lambda *a: lista), \
+                mock.patch.object(notas, "empenhos", side_effect=emp) as listou:
+            args = (Sessao(), Pool(), 2026, datetime(2026, 12, 25), ["A", "B"], time.time() + 60, 100)
+            self.assertEqual(notas.coletar_ano(*args), (2, 0))
+            self.assertEqual(notas.coletar_ano(*args), (0, 0))
+            self.assertEqual(listou.call_count, 2)

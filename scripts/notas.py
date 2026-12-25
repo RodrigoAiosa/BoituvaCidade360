@@ -184,7 +184,7 @@ def lista_credores(ano, ini: str, fim: str, pagina: int) -> str:
 
 
 def fornecedores(sessao: Sessoes, ano, ini, fim, nomes: set[str]) -> dict[str, list[tuple[str, float]]]:
-    """nome -> [(link dos empenhos, pago no ano)], lendo a lista de credores."""
+    """nome -> [(link dos empenhos, pago no ano, valores da linha)], lendo a lista de credores."""
     achados: dict[str, list] = {}
     anterior = None
     for n in range(1, 301):
@@ -195,7 +195,7 @@ def fornecedores(sessao: Sessoes, ano, ini, fim, nomes: set[str]) -> dict[str, l
         anterior = [c for c, _ in linhas]
         for c, h in linhas:
             if c[0] in nomes:
-                achados.setdefault(c[0], []).append((caminho(h, 2), etl.reais(c[-2])))
+                achados.setdefault(c[0], []).append((caminho(h, 2), etl.reais(c[-2]), c[-5:]))
         if f"numpag={n + 1}" not in html:
             break
     return achados
@@ -238,31 +238,10 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
         if time.time() > prazo:
             return nome, None
         try:
-            return nome, [e for url, _ in links for e in empenhos(sessao, ano, ini, fim, url)]
+            return nome, [e for url, *_ in links for e in empenhos(sessao, ano, ini, fim, url)]
         except Exception as e:  # noqa: BLE001
             print(f"{ano} empenhos de {nome}: {e}", flush=True)
             return nome, None
-
-    pendentes, falhou = [], len(nomes) - len(lista)
-    ordem = sorted(lista.items(), key=lambda x: -sum(p for _, p in x[1]))
-    for nome, emps in pool.map(do_fornecedor, ordem):
-        if emps is None:
-            falhou += 1
-            continue
-        pago_lista = sum(p for _, p in lista[nome])
-        soma = sum(e["v"][2] for e in emps)
-        if not emps and abs(pago_lista) > 1:
-            falhou += 1          # lista vazia com valor pago é falha de leitura: tenta de novo depois
-        if abs(soma - pago_lista) > 1:
-            print(f"{ano} {nome}: empenhos somam {soma:.2f}, lista de credores diz {pago_lista:.2f}", flush=True)
-        for e in emps:
-            chave = f"{e['ug']}|{e['numero']}"
-            velho = dados["empenhos"].get(chave)
-            if not velho or velho["v"] != e["v"] or velho.get("servico", "").startswith(AJUDA):
-                pendentes.append((chave, nome, e))
-    total = len(pendentes)
-    pendentes = pendentes[:limite]
-    print(f"{ano}: {total} empenhos a ler", flush=True)
 
     def do_empenho(p):
         chave, nome, e = p
@@ -279,20 +258,55 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
             d["conferir"] = True     # o detalhe não fecha com os totais do empenho
         return chave, d
 
-    lidos = divergentes = 0
-    for chave, d in pool.map(do_empenho, pendentes):
-        if d is None:
-            continue
-        dados["empenhos"][chave] = d
-        lidos += 1
-        divergentes += d.get("conferir", False)
-        if lidos % 50 == 0:
-            salvar(arq, dados)
-            print(f"{ano}: {lidos} lidos", flush=True)
-    faltam = total - lidos + falhou
+    # fornecedor já lido por inteiro e sem mudança na lista de credores não é relido
+    feitos = dados.setdefault("feitos", {})
+    marca = lambda links: sorted(list(v) for _, _, v in links)
+    fila = [(n, l) for n, l in sorted(lista.items(), key=lambda x: -sum(p for _, p, _ in x[1])) if feitos.get(n) != marca(l)]
+    print(f"{ano}: {len(fila)} fornecedores a conferir", flush=True)
+    lidos = divergentes = pendentes_conhecidos = tratados = 0
+    # um lote por vez: lista os empenhos, lê os detalhes e grava, para o tempo não se esgotar só nas listas
+    for i in range(0, len(fila), PARALELO):
+        if time.time() > prazo or lidos >= limite:
+            break
+        lote, pendentes = fila[i:i + PARALELO], []
+        chaves = {}
+        for nome, emps in pool.map(do_fornecedor, lote):
+            pago_lista = sum(p for _, p, _ in lista[nome])
+            if emps is None or (not emps and abs(pago_lista) > 1):
+                continue             # falha de leitura: tenta de novo na próxima execução
+            tratados += 1
+            soma = sum(e["v"][2] for e in emps)
+            if abs(soma - pago_lista) > 1:
+                print(f"{ano} {nome}: empenhos somam {soma:.2f}, lista de credores diz {pago_lista:.2f}", flush=True)
+            chaves[nome] = []
+            for e in emps:
+                chave = f"{e['ug']}|{e['numero']}"
+                velho = dados["empenhos"].get(chave)
+                if not velho or velho["v"] != e["v"] or velho.get("servico", "").startswith(AJUDA):
+                    pendentes.append((chave, nome, e))
+                    chaves[nome].append(chave)
+        lidas = set()
+        for chave, d in pool.map(do_empenho, pendentes[:limite - lidos]):
+            if d is None:
+                continue
+            dados["empenhos"][chave] = d
+            lidas.add(chave)
+            lidos += 1
+            divergentes += d.get("conferir", False)
+            if lidos % 50 == 0:
+                salvar(arq, dados)
+                print(f"{ano}: {lidos} lidos", flush=True)
+        pendentes_conhecidos += len(pendentes) - len(lidas)
+        for nome, cs in chaves.items():
+            if lidas.issuperset(cs):
+                feitos[nome] = marca(lista[nome])
+        salvar(arq, dados)
+    fornecedores_faltando = len(fila) - tratados + len(nomes) - len(lista)
+    faltam = pendentes_conhecidos + fornecedores_faltando
     dados.update(ate=fim, faltam=faltam, completo=faltam == 0)
     salvar(arq, dados)
-    print(f"{ano}: {lidos} lidos, {faltam} pendentes, {divergentes} não fecham com o empenho", flush=True)
+    print(f"{ano}: {lidos} lidos, {pendentes_conhecidos} empenhos e {fornecedores_faltando} fornecedores pendentes, "
+          f"{divergentes} não fecham com o empenho", flush=True)
     return lidos, faltam
 
 
