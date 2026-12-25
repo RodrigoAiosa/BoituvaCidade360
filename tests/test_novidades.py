@@ -31,6 +31,17 @@ class Novidades(unittest.TestCase):
         self.assertEqual(anos["2026"]["credores"], antiga)
         self.assertEqual(len(avisos), 1)
 
+    def test_mes_em_andamento_compara_mesmo_periodo(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "api"))
+        import dados
+        bloco = lambda v: {"receita": [["r", v, v, v]], "natureza": [["3", v, v, v, v]], "funcao": [["Saúde", v, v, v, v]]}
+        anos = {"2025": {"ate": "31/12/2025", "meses": {"12": bloco(400.0)}},
+                "2026": {"ate": "25/12/2026", "meses": {"12": bloco(110.0)},
+                         "parcial_anterior": {"mes": "12", "ate": "25/12/2025", "bloco": bloco(100.0)}}}
+        s = dados._serie(anos, "2026")[0]
+        self.assertEqual((s["yoy"]["pago"], s["ate_anterior"]), (10.0, "25/12/2025"))
+        self.assertEqual(dados._estudos(anos, "2026")["mesmo_periodo"]["funcao"], {"Saúde": 100.0})
+
 
 if __name__ == "__main__":
     unittest.main()

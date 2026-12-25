@@ -97,3 +97,8 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 .arte{position:relative;container-type:inline-size}
 .capa .logo-capa{position:absolute;right:3.4%;top:18.5%;width:24%;height:auto}
 @media(max-width:1100px){.tabs{padding:0 0 0 34px}.tab{margin-left:34px;padding:0 1px;gap:5px;font-size:12.5px}.tab:first-child{margin-left:0}.tab:last-child{margin-right:34px}}
+
+/* mês em andamento comparado com o mesmo período do ano anterior */
+.mp-nota{background:#fff1da;border-left:5px solid var(--laranja);color:var(--marinho);font-weight:600;padding:6px 10px;margin:0 0 8px;border-radius:6px}
+#tMes tr.mp-linha td{background:#fff1da}.mp{font-weight:700}
+.cel.mp-cel{outline:2px solid var(--laranja);outline-offset:-2px}

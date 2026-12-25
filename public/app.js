@@ -54,9 +54,14 @@ function render() {
   barras("cAnos", D.comparativo.map(c => c.ano), [["Arrecadado", D.comparativo.map(c => c.arrecadado), "#0372c4"], ["Pago", D.comparativo.map(c => c.pago), "#ffa82d"]]);
   const ult = D.comparativo.at(-1);
   $("subComp").textContent = `Total de cada ano. ${ult.ano} vai até ${ult.ate}.`;
+  const mp = D.serie.find(s => s.ate_anterior);
+  const marca = (s, h) => s.ate_anterior ? `<span class="mp" title="Comparado com 01 a ${s.ate_anterior}">${h}</span>` : h;
   tabela("tMes", ["Mês", "Arrecadado", "MoM", "YoY", "Empenhado", "Liquidado", "Pago", "MoM", "YoY", "Saldo"],
-    D.serie.map(s => [nomeMes(s.mes) + (s.parcial ? " (parcial)" : ""), brl(s.arrecadado), vari(s.mom.arrecadado), vari(s.yoy.arrecadado),
-      brl(s.empenhado), brl(s.liquidado), brl(s.pago), vari(s.mom.pago), vari(s.yoy.pago), brl(s.saldo)]));
+    D.serie.map(s => [nomeMes(s.mes) + (s.ate_anterior ? ` (até ${D.meta.ate.slice(0, 5)}) ★` : s.parcial ? " (parcial)" : ""), brl(s.arrecadado), vari(s.mom.arrecadado),
+      marca(s, vari(s.yoy.arrecadado)), brl(s.empenhado), brl(s.liquidado), brl(s.pago), vari(s.mom.pago), marca(s, vari(s.yoy.pago)), brl(s.saldo)]));
+  if (mp) $("tMes").querySelectorAll("tbody tr")[D.serie.indexOf(mp)].classList.add("mp-linha");
+  const aviso = mp ? `★ ${nomeMes(mp.mes)} em andamento: o YoY compara 01 a ${D.meta.ate} com 01 a ${mp.ate_anterior}.` : "";
+  ["notaMes", "notaMapa"].forEach(id => { $(id).textContent = aviso; $(id).hidden = !mp; });
 
   const o = D.receita_origem, tot = o.reduce((a, l) => a + l[2], 0);
   barras("cOrigem", o.map(l => l[0]), [["Arrecadação líquida", o.map(l => l[2]), "#0372c4"]], true);
@@ -137,12 +142,16 @@ function renderAnalises() {
       return [nome, ...v.map((n, i) => {
         const s = D.serie[i], mes = nomeMes(s.mes);
         const linhas = [`${nome} · ${mes}/${anoSel}`, `Pago: ${brl(n)}`];
-        if (!fechados[i]) linhas.push("Mês parcial: sem comparação");
+        const cmp = e.mesmo_periodo && e.mesmo_periodo.mes === s.mes ? e.mesmo_periodo : null;
+        const antes = cmp ? cmp.funcao[nome] || 0 : null;
+        if (cmp) linhas.push(`★ Parcial, até ${D.meta.ate}`, contra(n, antes, `01 a ${cmp.ate}`));
+        else if (!fechados[i]) linhas.push("Mês parcial: sem comparação");
         else linhas.push(
           contra(n, i ? v[i - 1] : dez, i ? nomeMes(D.serie[i - 1].mes) : `Dez/${anoSel - 1}`),
           contra(n, passado[i], `${mes}/${anoSel - 1}`));
         if (s.pago) linhas.push(`${(100 * n / s.pago).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do total pago no mês`);
-        return `<div class="cel" style="background:rgba(3,114,196,${(.45 * Math.max(n, 0) / max).toFixed(2)})" title="${linhas.join("&#10;")}">${curto(n)}<small>${i && fechados[i] ? vari(varia(n, v[i - 1])) : "&nbsp;"}</small></div>`;
+        const rodape = cmp ? `★ ${vari(varia(n, antes))}` : i && fechados[i] ? vari(varia(n, v[i - 1])) : "&nbsp;";
+        return `<div class="cel${cmp ? " mp-cel" : ""}" style="background:rgba(3,114,196,${(.45 * Math.max(n, 0) / max).toFixed(2)})" title="${linhas.join("&#10;")}">${curto(n)}<small>${rodape}</small></div>`;
       })];
     }));
 }

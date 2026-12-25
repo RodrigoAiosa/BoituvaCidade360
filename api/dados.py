@@ -85,6 +85,12 @@ def _comparar(anos, ano, mes, chave, i):
 CAMPOS = ("arrecadado", "empenhado", "liquidado", "pago")
 
 
+def _mesmo_periodo(anos, ano, mes):
+    """Recorte do ano anterior (mesmos dias) para o mês em andamento; None se não houver."""
+    p = anos[ano].get("parcial_anterior")
+    return p if p and p["mes"] == mes and mes not in _meses_fechados(anos[ano]) else None
+
+
 def _serie(anos, ano):
     fechados = _meses_fechados(anos[ano])
     saida = []
@@ -95,9 +101,12 @@ def _serie(anos, ano):
         kp = _kpis(anos[prev[0]]["meses"][prev[1]]) if prev else {}
         ky = _kpis(anos[ant]["meses"][m]) if ant in anos and m in anos[ant]["meses"] else {}
         fechado = m in fechados
-        saida.append({"mes": m, "parcial": not fechado, **k,
+        mp = _mesmo_periodo(anos, ano, m)
+        if mp:
+            ky = _kpis(mp["bloco"])
+        saida.append({"mes": m, "parcial": not fechado, **k, "ate_anterior": mp["ate"] if mp else None,
                       "mom": {c: _var(k[c], kp.get(c)) if fechado else None for c in CAMPOS},
-                      "yoy": {c: _var(k[c], ky.get(c)) if fechado else None for c in CAMPOS}})
+                      "yoy": {c: _var(k[c], ky.get(c)) if fechado or mp else None for c in CAMPOS}})
     return saida
 
 
@@ -135,6 +144,14 @@ def _estudos(anos, ano):
         return {"media_mensal": round(total / len(blocos), 2), "capital_pct": round(100 * capital / total, 1) if total else None,
                 "pico_mes": fechados[maior], "pico_valor": _kpis(blocos[maior])["pago"]}
 
+    mp = next((x for x in (_mesmo_periodo(anos, ano, m) for m in anos[ano]["meses"]) if x), None)
+    mesmo_periodo = None
+    if mp:
+        por_funcao = {}
+        for l in mp["bloco"]["funcao"]:
+            por_funcao[l[0]] = round(por_funcao.get(l[0], 0) + l[3], 2)
+        mesmo_periodo = {"mes": mp["mes"], "ate": mp["ate"], "funcao": por_funcao}
+
     funcoes = _por_nome(anos, [(ano, m) for m in sorted(anos[ano]["meses"])], "funcao", 3) or {}
     mapa = []
     for nome in sorted(funcoes, key=lambda n: -funcoes[n])[:12]:
@@ -146,7 +163,7 @@ def _estudos(anos, ano):
         # [nome, pago por mês, mesmo mês do ano anterior, dezembro do ano anterior]
         mapa.append([nome, [pago_em(ano, m) for m in meses], [pago_em(ant, m) for m in meses], pago_em(ant, "12")])
     return {"meses_base": fechados, "ano_anterior": ant if ant in anos else None,
-            "mensal": pago, "acumulado": acumulado,
+            "mensal": pago, "acumulado": acumulado, "mesmo_periodo": mesmo_periodo,
             "indicadores": {"atual": indicadores(ano), "anterior": indicadores(ant)}, "mapa": mapa}
 
 

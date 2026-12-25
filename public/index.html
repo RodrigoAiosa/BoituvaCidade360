@@ -46,7 +46,7 @@
           <div class="card"><h2>Arrecadado × Pago por mês</h2><div class="sub">Ano selecionado (o filtro de mês não altera a série)</div><div class="cv"><canvas id="cSerie"></canvas></div></div>
           <div class="card"><h2>Comparação entre anos</h2><div class="sub" id="subComp">Total de cada ano</div><div class="cv"><canvas id="cAnos"></canvas></div></div>
         </div>
-        <div class="card"><h2>Execução da despesa por mês</h2><div class="sub">Empenhado, liquidado e pago</div><div class="rol"><table id="tMes"></table></div></div>
+        <div class="card"><h2>Execução da despesa por mês</h2><div class="sub">Empenhado, liquidado e pago</div><p class="nota mp-nota" id="notaMes" hidden></p><div class="rol"><table id="tMes"></table></div></div>
       </section>
 
       <section class="pane" id="p-receitas">
@@ -74,7 +74,7 @@
         </div>
         <p class="nota">Zero em um dos anos, ou queda grande em uma função com alta em outra, pode ser mudança de classificação no orçamento, e não corte ou gasto novo.</p>
         <div class="card mb"><h2>Participação de cada função no gasto</h2><div class="sub">Quanto do total pago vai para cada área e o que mudou, em pontos percentuais (p.p.)</div><div class="rol"><table id="tPart"></table></div></div>
-        <div class="card"><h2>Mapa mensal por função</h2><div class="sub">Valor pago no ano selecionado; cor mais forte = mês mais caro daquela função. Abaixo de cada valor, o %MoM.</div><div class="rol"><table id="tMapa" class="mapa"></table></div></div>
+        <div class="card"><h2>Mapa mensal por função</h2><div class="sub">Valor pago no ano selecionado; cor mais forte = mês mais caro daquela função. Abaixo de cada valor, o %MoM.</div><p class="nota mp-nota" id="notaMapa" hidden></p><div class="rol"><table id="tMapa" class="mapa"></table></div></div>
       </section>
 
       <section class="pane" id="p-fornecedores">
@@ -89,7 +89,7 @@
           <dt>Previsto e dotação</dt><dd>Previsão de receita e orçamento de despesa atualizados do ano inteiro.</dd>
           <dt>%MoM</dt><dd>Variação sobre o mês anterior. Na visão de ano inteiro, refere-se ao último mês encerrado.</dd>
           <dt>%YoY</dt><dd>Variação sobre o mesmo período do ano anterior. No ano em andamento, só entram os meses encerrados, nos dois anos. Fornecedores são comparados apenas entre anos encerrados.</dd>
-          <dt>Traço (–)</dt><dd>Sem base de comparação: mês em andamento, ano sem histórico ou valor anterior igual a zero.</dd>
+          <dt>Traço (–)</dt><dd>Sem base de comparação: mês em andamento (no YoY ele é comparado com os mesmos dias do ano anterior, marcado com ★), ano sem histórico ou valor anterior igual a zero.</dd>
           <dt>Fornecedores</dt><dd>Só organizações aparecem pelo nome. Pessoas físicas, MEIs e nomes não reconhecidos são somados sem identificação.</dd>
           <dt>Fonte</dt><dd>Telas de consulta do <a id="fonte" target="_blank" rel="noopener">portal de transparência</a>. Painel independente, sem vínculo com a Prefeitura.</dd>
         </dl></div>

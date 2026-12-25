@@ -275,7 +275,7 @@ PARALELO = 4   # sessões simultâneas; cada tarefa tem a sua (o ano e o períod
 
 def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[dict, int, list[str]]:
     """rapido: só os totais anuais. Anos encerrados já completos são reaproveitados (use --tudo para refazer)."""
-    portais, avisos, anos, tarefas = [], [], {}, {}
+    portais, avisos, anos, tarefas, parciais = [], [], {}, {}, {}
 
     def nova() -> Portal:
         portais.append(Portal())
@@ -308,6 +308,12 @@ def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[di
                 for m in range(1, (hoje.month if ano == hoje.year else 12) + 1):
                     ultimo = hoje.day if (ano, m) == (hoje.year, hoje.month) else calendar.monthrange(ano, m)[1]
                     meses[f"{m:02d}"] = pool.submit(periodo, ano, f"01/{m:02d}/{ano}", f"{ultimo:02d}/{m:02d}/{ano}")
+            # mês em andamento: coleta o mesmo intervalo de dias no ano anterior
+            if not rapido and ano == hoje.year and ano > ANO_INICIAL and hoje.day < calendar.monthrange(ano, hoje.month)[1]:
+                dia = min(hoje.day, calendar.monthrange(ano - 1, hoje.month)[1])
+                ate_ant = f"{dia:02d}/{hoje.month:02d}/{ano - 1}"
+                mesmo = (f"{hoje.month:02d}", ate_ant, pool.submit(periodo, ano - 1, f"01/{hoje.month:02d}/{ano - 1}", ate_ant))
+                parciais[ano] = mesmo
             tarefas[ano] = (b, pool.submit(periodo, ano, a, b), meses, None if rapido else pool.submit(credores, ano, a, b))
         for ano, (ate, total, meses, cred) in tarefas.items():
             t = total.result()
@@ -316,12 +322,21 @@ def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[di
             anos[str(ano)] = {"ate": ate, "portal_atualizado_em": t.pop("atualizado", ""), "total": t,
                               "meses": {m: {k: v for k, v in f.result().items() if k != "atualizado"} for m, f in meses.items()},
                               "credores": cred.result() if cred else SEM_CREDORES}
+        for ano, (mes, ate_ant, f) in parciais.items():
+            bloco = {k: v for k, v in f.result().items() if k != "atualizado"}
+            anos[str(ano)]["parcial_anterior"] = {"mes": mes, "ate": ate_ant, "bloco": bloco}
     return anos, sum(p.pedidos for p in portais), avisos
 
 
 def numeros(anos: dict) -> dict:
     """O que conta como novidade: os valores. A data final do período e o carimbo do portal mudam sozinhos."""
-    return {a: {k: v for k, v in d.items() if k not in ("ate", "portal_atualizado_em")} for a, d in anos.items()}
+    def limpo(d):
+        out = {k: v for k, v in d.items() if k not in ("ate", "portal_atualizado_em")}
+        if "parcial_anterior" in out:     # a data do recorte também anda sozinha
+            out["parcial_anterior"] = {k: v for k, v in out["parcial_anterior"].items() if k != "ate"}
+        return out
+
+    return {a: limpo(d) for a, d in anos.items()}
 
 
 def registrar(**st):
