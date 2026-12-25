@@ -44,7 +44,7 @@ def montar(q, base):
         for i, l in enumerate(e["liqs"]):
             if not l["valor"] and not l["pago"] and not l["retido"]:
                 continue
-            linhas.append({"chave": chave, "i": i, "fornecedor": e["fornecedor"], "servico": e["servico"], "itens": e["itens"],
+            linhas.append({"chave": chave, "i": i, "liquidacoes": len(e["liqs"]), "fornecedor": e["fornecedor"], "servico": e["servico"], "itens": e["itens"],
                            "secretaria": e["secretaria"], "contrato": e["contrato"], "empenho": e["numero"], "empenho_em": e.get("data", ""), "totais": totais,
                            "liquidado_em": l["data"], "notas": l["notas"], "valor": l["valor"], "retido": l["retido"],
                            "pago": l["pago"], "pago_em": l["pago_em"],

@@ -65,7 +65,7 @@ function tabela(id, cab, linhas) {
 
 async function carregarNF() {
   const ano = D.filtro.ano, q = $("buscaNF").value.trim(), vez = carregarNF.vez = (carregarNF.vez || 0) + 1;
-  const cab = ["Fornecedor e serviço", "Nota fiscal", "Liquidado em", "Valor", "Retido", "Pago", "Saldo"];
+  const cab = ["Fornecedor e serviço", "Nota fiscal", "Liquidações do empenho", "Liquidado em", "Valor", "Retido", "Pago", "Saldo"];
   try {
     const r = await fetch("/api/notas?" + new URLSearchParams({ ano, q, alerta: $("nfAlerta").getAttribute("aria-pressed") === "true" ? 1 : 0 }));
     const j = await r.json();
@@ -75,9 +75,9 @@ async function carregarNF() {
     $("tNF").innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` + (j.linhas.map((l, i) => `<tr class="nf-linha" data-i="${i}">
       <td><a href="${esc(paginaNF(l))}" target="_blank" rel="noopener"><b>${esc(l.fornecedor)}</b></a><small>${esc(l.servico.replace(/^[\d.]+ - /, ""))} · ${esc(l.secretaria)} · empenho ${esc(l.empenho)}${l.conferir ? ` <span class="nf-al">⚠</span>` : ""}</small></td>
       <td>${l.notas.map(n => `${esc(n[1])} <small>${esc(n[2])}</small>`).join("") || '<span class="vz">sem nota</span>'}</td>
-      <td>${esc(l.liquidado_em)}</td><td>${brl(l.valor)}</td><td>${brl(l.retido)}</td>
+      <td>${l.liquidacoes}</td><td>${esc(l.liquidado_em)}</td><td>${brl(l.valor)}</td><td>${brl(l.retido)}</td>
       <td>${brl(l.pago)}${l.pago_em ? `<small>${esc(l.pago_em)}</small>` : ""}</td><td>${brl(l.saldo)}</td></tr>`).join("")
-      || `<tr><td colspan="7">Nada encontrado.</td></tr>`) + "</tbody>";
+      || `<tr><td colspan="8">Nada encontrado.</td></tr>`) + "</tbody>";
     $("nfQtd").textContent = j.total > j.linhas.length ? `${j.linhas.length} mais recentes de ${j.total}` : `${j.total} linhas`;
     const s = j.soma;
     $("nfNota").textContent = `Soma do filtro: ${brl(s.valor)} liquidado, ${brl(s.retido)} retido, ${brl(s.pago)} pago, ${brl(s.saldo)} de saldo. ${j.fornecedores} fornecedores coletados.` +

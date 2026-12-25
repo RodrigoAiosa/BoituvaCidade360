@@ -74,6 +74,8 @@ class PaginaDeDetalhe(unittest.TestCase):
         self.assertEqual((l["num"], l["hist"], len(l["lancamentos"])), ("1298695", "NF - 1187 de 15/09/2026", 4))
         base = {"empenhos": {"P|1": d}}
         self.assertEqual(api.um({"chave": ["P|1"], "i": ["0"]}, base)["empenho"], d)
+        d.update(fornecedor="X", numero="1", secretaria="S", servico="s", contrato="", v=[0, 0, 0, 0])
+        self.assertEqual(api.montar({}, base)["linhas"][0]["liquidacoes"], len(d["liqs"]))
         self.assertIsNone(api.um({"chave": ["P|1"], "i": ["9"]}, base))
         self.assertIsNone(api.um({"chave": ["x"]}, base))
 
