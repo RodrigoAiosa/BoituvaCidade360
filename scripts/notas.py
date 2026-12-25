@@ -304,7 +304,7 @@ def main():
             lidos, faltam = lidos + a, faltam + b
             if b:
                 break     # termina o ano atual antes de passar aos anteriores
-    with open(etl.ROOT / "data" / "notas-status.json", "w", encoding="utf-8") as f:
+    with open(etl.ROOT / "data" / "status-notas.json", "w", encoding="utf-8") as f:
         json.dump({"lidos": lidos, "faltam": faltam}, f)
 
 

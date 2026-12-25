@@ -4,4 +4,4 @@ __pycache__/
 .vercel/
 .env
 *.zip
-data/notas-status.json
+data/status-notas.json

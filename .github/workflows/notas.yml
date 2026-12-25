@@ -44,5 +44,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -c "import json,sys;s=json.load(open('data/notas-status.json'));sys.exit(0 if s['faltam'] and s['lidos'] else 1)" \
+          python -c "import json,sys;s=json.load(open('data/status-notas.json'));sys.exit(0 if s['faltam'] and s['lidos'] else 1)" \
             && gh workflow run notas.yml || echo "nada a continuar"
