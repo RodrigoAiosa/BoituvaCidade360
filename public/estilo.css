@@ -117,3 +117,6 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 #dicaNF span{color:#c4d9ef;flex:none}
 #dicaNF b{text-align:right;font-weight:600}
 #dicaNF p.alerta{margin:8px 0 2px;color:#ffd08a}
+.nf .busca{flex-wrap:wrap}
+.filtro-alerta{font:inherit;font-size:13px;padding:7px 12px;border:1.5px solid var(--linha);border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
+.filtro-alerta[aria-pressed="true"]{background:#b45309;border-color:#b45309;color:#fff}

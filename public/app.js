@@ -67,7 +67,7 @@ async function carregarNF() {
   const ano = D.filtro.ano, q = $("buscaNF").value.trim(), vez = carregarNF.vez = (carregarNF.vez || 0) + 1;
   const cab = ["Fornecedor e serviço", "Nota fiscal", "Liquidado em", "Valor", "Retido", "Pago", "Saldo"];
   try {
-    const r = await fetch("/api/notas?" + new URLSearchParams({ ano, q }));
+    const r = await fetch("/api/notas?" + new URLSearchParams({ ano, q, alerta: $("nfAlerta").getAttribute("aria-pressed") === "true" ? 1 : 0 }));
     const j = await r.json();
     if (vez !== carregarNF.vez) return;
     if (!r.ok) throw new Error(j.erro);
@@ -119,6 +119,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") fecharDicaNF
 addEventListener("scroll", () => { if (Date.now() - abrirDicaNF.em > 300) fecharDicaNF(); }, true);
 
 let esperaNF;
+$("nfAlerta").addEventListener("click", e => {
+  const b = e.currentTarget;
+  b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+  if (D) carregarNF();
+});
 $("buscaNF").addEventListener("input", () => { clearTimeout(esperaNF); esperaNF = setTimeout(() => D && carregarNF(), 300); });
 
 function render() {

@@ -93,3 +93,12 @@ class ColetaPorFornecedor(unittest.TestCase):
             self.assertEqual(notas.coletar_ano(*args), (2, 0))
             self.assertEqual(notas.coletar_ano(*args), (0, 0))
             self.assertEqual(listou.call_count, 2)
+
+
+class FiltroDeAlerta(unittest.TestCase):
+    def test_so_empenhos_que_nao_fecham(self):
+        liq = {"data": "01/01/2026", "valor": 1, "notas": [], "pago": 1, "retido": 0, "pago_em": ""}
+        e = lambda n, c: {"fornecedor": "F", "servico": "", "secretaria": "", "contrato": "", "numero": n, "itens": [], "v": [1, 1, 1, 0], "liqs": [liq], **c}
+        base = {"empenhos": {"a": e("1", {"conferir": True}), "b": e("2", {})}}
+        self.assertEqual([l["empenho"] for l in api.montar({"alerta": ["1"]}, base)["linhas"]], ["1"])
+        self.assertEqual(api.montar({"alerta": ["0"]}, base)["total"], 2)

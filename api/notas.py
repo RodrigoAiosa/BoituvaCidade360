@@ -19,8 +19,11 @@ def iso(d):
 
 def montar(q, base):
     termos = simples((q.get("q") or [""])[0]).split()
+    so_alerta = (q.get("alerta") or [""])[0] == "1"
     linhas = []
     for e in base["empenhos"].values():
+        if so_alerta and not e.get("conferir"):
+            continue
         texto = simples(" ".join([e["fornecedor"], e["servico"], e["secretaria"], e["numero"], *e["itens"],
                                   *(n[1] for l in e["liqs"] for n in l["notas"])]))
         if not all(t in texto for t in termos):
