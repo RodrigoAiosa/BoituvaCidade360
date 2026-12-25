@@ -105,10 +105,17 @@ ROTULOS = {"Unidade:": "secretaria", "Função:": "funcao", "Desdobramento da De
 AJUDA = "Usar o Ctrl"
 
 
+LEITURA = 2  # suba quando mudar a leitura do detalhe: o que não fechava é relido
+
+
+def defasado(d: dict) -> bool:
+    return bool(d.get("conferir")) and d.get("leitura") != LEITURA
+
+
 def detalhe(linhas) -> dict:
     """visao=3: identificação do serviço, itens, notas, liquidações, pagamentos e retenções."""
     d = {k: "" for k in ROTULOS.values()}
-    itens, notas, liqs, pagos, retido, secao = [], [], {}, {}, {}, ""
+    itens, notas, liqs, movs, secao = [], [], {}, {"pagos": [], "retido": []}, ""
     for c, _ in linhas:
         for i, cel in enumerate(c[:-1]):
             # o formulário de pesquisa da página repete os rótulos, seguidos do texto de ajuda da lista
@@ -130,13 +137,18 @@ def detalhe(linhas) -> dict:
             notas.append({"liq_data": c[0], "tipo": c[1].split("-")[-1].strip(), "num": c[2], "data": c[6], "valor": dinheiro(c[7])})
         elif secao == "liqs" and datada and len(c) >= 5:
             liqs[c[1]] = {"data": c[0], "hist": c[2], "valor": dinheiro(c[3]) - dinheiro(c[4])}
-        elif secao == "pagos" and datada and len(c) >= 6:
-            p = pagos.setdefault(c[2], [0.0, ""])
+        elif secao in movs and datada and len(c) >= 6:
+            movs[secao].append(c)
+
+    # no estorno, a coluna da liquidação traz o número do pagamento (ou retenção) que está sendo desfeito
+    pagos, retido = {}, {}
+    for nome, destino in (("pagos", pagos), ("retido", retido)):
+        origem = {c[1]: c[2] for c in movs[nome] if c[2] in liqs}
+        for c in movs[nome]:
+            p = destino.setdefault(origem.get(c[2], c[2]), [0.0, ""])
             p[0] += dinheiro(c[4]) - dinheiro(c[5])
-            if c[0][6:] + c[0][3:5] + c[0][:2] > p[1][6:] + p[1][3:5] + p[1][:2]:
+            if dinheiro(c[4]) and c[0][6:] + c[0][3:5] + c[0][:2] > p[1][6:] + p[1][3:5] + p[1][:2]:
                 p[1] = c[0]
-        elif secao == "retido" and datada and len(c) >= 6:
-            retido[c[2]] = retido.get(c[2], 0.0) + dinheiro(c[4]) - dinheiro(c[5])
 
     # cada nota vai para a liquidação da mesma data que cite o número dela; senão, a de mesmo valor
     for n in notas:
@@ -148,7 +160,7 @@ def detalhe(linhas) -> dict:
             liqs[achou].setdefault("notas", []).append([n["tipo"], n["num"], n["data"], round(n["valor"], 2)])
     d["itens"] = list(dict.fromkeys(itens))[:12]
     d["liqs"] = [{"data": l["data"], "valor": round(l["valor"], 2), "notas": l.get("notas", []),
-                  "pago": round(pagos.get(k, [0])[0], 2), "retido": round(retido.get(k, 0), 2),
+                  "pago": round(pagos.get(k, [0])[0], 2), "retido": round(retido.get(k, [0])[0], 2),
                   "pago_em": pagos.get(k, [0, ""])[1]} for k, l in liqs.items()]
     return d
 
@@ -252,7 +264,7 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
         except Exception as err:  # noqa: BLE001
             print(f"{ano} empenho {e['numero']}: {err}", flush=True)
             return chave, None
-        d.update(fornecedor=nome, numero=e["numero"], data=e["data"], ug=e["ug"], v=e["v"])
+        d.update(leitura=LEITURA, fornecedor=nome, numero=e["numero"], data=e["data"], ug=e["ug"], v=e["v"])
         liquidado, pago = e["v"][1], e["v"][2]
         if abs(sum(l["valor"] for l in d["liqs"]) - liquidado) > 1 or abs(sum(l["pago"] + l["retido"] for l in d["liqs"]) - pago) > 1:
             d["conferir"] = True     # o detalhe não fecha com os totais do empenho
@@ -261,7 +273,8 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
     # fornecedor já lido por inteiro e sem mudança na lista de credores não é relido
     feitos = dados.setdefault("feitos", {})
     marca = lambda links: sorted(list(v) for _, _, v in links)
-    fila = [(n, l) for n, l in sorted(lista.items(), key=lambda x: -sum(p for _, p, _ in x[1])) if feitos.get(n) != marca(l)]
+    reler = {d.get("fornecedor") for d in dados["empenhos"].values() if defasado(d)}
+    fila = [(n, l) for n, l in sorted(lista.items(), key=lambda x: -sum(p for _, p, _ in x[1])) if feitos.get(n) != marca(l) or n in reler]
     print(f"{ano}: {len(fila)} fornecedores a conferir", flush=True)
     lidos = divergentes = pendentes_conhecidos = tratados = 0
     # um lote por vez: lista os empenhos, lê os detalhes e grava, para o tempo não se esgotar só nas listas
@@ -282,7 +295,7 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
             for e in emps:
                 chave = f"{e['ug']}|{e['numero']}"
                 velho = dados["empenhos"].get(chave)
-                if not velho or velho["v"] != e["v"] or velho.get("servico", "").startswith(AJUDA):
+                if not velho or velho["v"] != e["v"] or velho.get("servico", "").startswith(AJUDA) or defasado(velho):
                     pendentes.append((chave, nome, e))
                     chaves[nome].append(chave)
         lidas = set()

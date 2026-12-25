@@ -53,6 +53,20 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class Estorno(unittest.TestCase):
+    def test_estorno_cita_o_numero_do_pagamento_e_nao_o_da_liquidacao(self):
+        cab = tr("Data do Pagamento", "Número do Pagamento", "Número de liquidação", "Complemento", "Valor Pago", "Valor Estornado")
+        html = (tab("Liquidações", tr("Data da Liquidação", "Número de Liquidação", "Complemento Histórico", "Valor Liquidado", "Valor Estornado"),
+                    tr("04/08/2026", "953849", "NF 638", "R$ 22.000,00", "-"))
+                + tab("Pagamentos", cab, tr("07/08/2026", "983250", "953849", "x", "R$ 22.000,00", "-"),
+                    tr("07/08/2026", "983263", "983250", "ESTORNO", "-", "R$ 22.000,00"),
+                    tr("10/08/2026", "1017855", "953849", "x", "R$ 22.000,00", "-"),
+                    tr("10/08/2026", "1191477", "953849", "x", "R$ 22.000,00", "-"),
+                    tr("11/08/2026", "1191435", "1017855", "estorno", "-", "R$ 22.000,00")))
+        liq = notas.detalhe(notas.Linhas(html).linhas)["liqs"][0]
+        self.assertEqual((liq["pago"], liq["pago_em"]), (22000.0, "10/08/2026"))
+
+
 class SessaoNova(unittest.TestCase):
     def test_abre_a_lista_de_credores_antes_de_qualquer_pagina(self):
         pedidos = []
