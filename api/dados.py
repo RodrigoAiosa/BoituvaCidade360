@@ -138,7 +138,13 @@ def _estudos(anos, ano):
     funcoes = _por_nome(anos, [(ano, m) for m in sorted(anos[ano]["meses"])], "funcao", 3) or {}
     mapa = []
     for nome in sorted(funcoes, key=lambda n: -funcoes[n])[:12]:
-        mapa.append([nome, [(_por_nome(anos, [(ano, m)], "funcao", 3) or {}).get(nome, 0) for m in sorted(anos[ano]["meses"])]])
+        def pago_em(y, m):
+            r = _por_nome(anos, [(y, m)], "funcao", 3)
+            return None if r is None else r.get(nome, 0)
+
+        meses = sorted(anos[ano]["meses"])
+        # [nome, pago por mês, mesmo mês do ano anterior, dezembro do ano anterior]
+        mapa.append([nome, [pago_em(ano, m) for m in meses], [pago_em(ant, m) for m in meses], pago_em(ant, "12")])
     return {"meses_base": fechados, "ano_anterior": ant if ant in anos else None,
             "mensal": pago, "acumulado": acumulado,
             "indicadores": {"atual": indicadores(ano), "anterior": indicadores(ant)}, "mapa": mapa}

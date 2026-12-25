@@ -123,10 +123,27 @@ function renderAnalises() {
     }));
 
   const fechados = D.serie.map(s => !s.parcial);
+  // tooltip do mapa: o que a célula não mostra (diferenças em R$, ano anterior e peso no mês)
+  const anoSel = +$("ano").value;
+  const contra = (n, base, rotulo) => {
+    if (base == null) return `vs. ${rotulo}: –`;
+    const p = varia(n, base), d = n - base;
+    const pct = p == null ? "–" : `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${p.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}%`;
+    return `vs. ${rotulo}: ${pct} (${d > 0 ? "+" : ""}${brl(d)})`;
+  };
   tabela("tMapa", ["Função", ...D.serie.map(s => nomeMes(s.mes) + (s.parcial ? "*" : ""))],
-    e.mapa.map(([nome, v]) => {
+    e.mapa.map(([nome, v, passado, dez]) => {
       const max = Math.max(...v, 1);
-      return [nome, ...v.map((n, i) => `<div class="cel" style="background:rgba(3,114,196,${(.45 * Math.max(n, 0) / max).toFixed(2)})" title="${brl(n)}">${curto(n)}<small>${i && fechados[i] ? vari(varia(n, v[i - 1])) : "&nbsp;"}</small></div>`)];
+      return [nome, ...v.map((n, i) => {
+        const s = D.serie[i], mes = nomeMes(s.mes);
+        const linhas = [`${nome} · ${mes}/${anoSel}`, `Pago: ${brl(n)}`];
+        if (!fechados[i]) linhas.push("Mês parcial: sem comparação");
+        else linhas.push(
+          contra(n, i ? v[i - 1] : dez, i ? nomeMes(D.serie[i - 1].mes) : `Dez/${anoSel - 1}`),
+          contra(n, passado[i], `${mes}/${anoSel - 1}`));
+        if (s.pago) linhas.push(`${(100 * n / s.pago).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do total pago no mês`);
+        return `<div class="cel" style="background:rgba(3,114,196,${(.45 * Math.max(n, 0) / max).toFixed(2)})" title="${linhas.join("&#10;")}">${curto(n)}<small>${i && fechados[i] ? vari(varia(n, v[i - 1])) : "&nbsp;"}</small></div>`;
+      })];
     }));
 }
 
