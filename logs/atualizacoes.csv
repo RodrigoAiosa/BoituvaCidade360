@@ -7,3 +7,4 @@ data_hora_brasilia,status,gatilho,run_id,requisicoes,duracao_segundos,mensagem
 2026-12-24T19:19:56-03:00,erro,push,51674562386,,1143,URLError: <urlopen error timed out>
 2026-12-25T11:10:29-03:00,atualizado,workflow_dispatch,51796872435,146,304,
 2026-12-25T11:24:53-03:00,erro,push,51798644595,,312,RuntimeError: 2025 01/12/2025: despesa por funcao não fecha com natureza
+2026-12-25T11:39:39-03:00,sem_novidades,push,51800447956,176,322,recorte 25/12/2025: 2025 01/12/2025: despesa por funcao não fecha com natureza
