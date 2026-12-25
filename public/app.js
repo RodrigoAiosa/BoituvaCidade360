@@ -263,7 +263,7 @@ function renderAnalises() {
 }
 
 // cada aba tem endereço próprio: o botão Voltar, o recarregar e o link copiado mantêm o lugar
-const ABAS = ["geral", "receitas", "despesas", "analises", "fornecedores", "metodologia"];
+const ABAS = ["geral", "receitas", "despesas", "analises", "fornecedores", "limites", "metodologia"];
 const hashDa = t => "#" + (t === "geral" ? "painel" : t);
 const irPara = t => { if (location.hash === hashDa(t)) window.scrollTo(0, 0); else location.hash = hashDa(t); };
 function marcarAba(t) {
@@ -309,6 +309,7 @@ async function carregar() {
     history.replaceState(null, "", "?" + q + location.hash);
     $("periodo").textContent = `${D.filtro.ano} · ${D.filtro.mes ? MESES[+D.filtro.mes - 1] : "ano inteiro"}`;
     render();
+    window.renderLimites?.(D.filtro.ano);
     await carregarNF();
     if (location.hash === "#notas") {   // só rola depois que as tabelas acima têm altura
       history.replaceState(null, "", "#fornecedores");

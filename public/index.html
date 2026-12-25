@@ -28,6 +28,7 @@
     <button class="tab" data-t="despesas"><svg viewBox="0 0 24 24"><path d="M12 21l-7-8h4V4h6v9h4z"/></svg>Despesas</button>
     <button class="tab" data-t="analises"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 6-7 2 2-8 9-4-4-4 4z"/></svg>Análises</button>
     <button class="tab" data-t="fornecedores"><svg viewBox="0 0 24 24"><path d="M3 21V9l6 4V9l6 4V4h6v17z"/></svg>Fornecedores</button>
+    <button class="tab" data-t="limites"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zm-1 13l6-6-1.5-1.5L11 12l-2.5-2.5L7 11z"/></svg>Limites legais</button>
     <button class="tab" data-t="metodologia"><svg viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm2 2v11.2A3 3 0 0 1 8 16h9V6a1 1 0 0 0-1-1zm1 13a1 1 0 0 0 0 2h9v-2z"/></svg>Metodologia</button>
   </nav>
   <div class="moldura">
@@ -84,6 +85,12 @@
           <div class="rol"><table id="tNF"></table></div><p class="nota" id="nfNota"></p></div>
       </section>
 
+      <section class="pane" id="p-limites">
+        <p class="nota" id="limSit">Carregando…</p>
+        <div class="lim-cartoes" id="limCartoes"></div>
+        <div class="card"><h2>Ano contra ano</h2><div class="sub">Último demonstrativo publicado de cada ano; o filtro de mês não se aplica</div><div class="rol"><table id="tLim"></table></div><p class="nota" id="limFonte"></p></div>
+      </section>
+
       <section class="pane" id="p-metodologia">
         <div class="card"><h2>Como ler este painel</h2><dl>
           <dt>Arrecadado</dt><dd>Arrecadação líquida: valor bruto menos as deduções (FUNDEB e outras).</dd>
@@ -101,6 +108,7 @@
     </main>
   </div>
 </div>
+<script src="limites.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

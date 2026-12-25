@@ -158,3 +158,11 @@ button:focus-visible,[data-ir]:focus-visible,select:focus-visible{outline:3px so
   .dica{grid-column:1/-1;margin:0}
 }
 @media(max-width:600px){aside{grid-template-columns:1fr 1fr}.marca{grid-column:1/-1}.marca img{max-width:140px}#topo{display:none}}
+.lim-cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 12px}
+.lim .t{font-size:13px;color:var(--mut)}.lim .v{font-size:28px;font-weight:600;margin:4px 0}.lim .s{font-size:11.5px;color:var(--mut);margin-top:6px}
+.regua{position:relative;height:10px;border-radius:5px;background:#e6edf5;margin:6px 0 8px}
+.regua i{display:block;height:100%;border-radius:5px}.regua i.ok{background:#1d63c9}.regua i.atencao{background:var(--laranja)}.regua i.ruim{background:#c4302b}
+.regua b{position:absolute;top:-3px;width:2px;height:16px;background:var(--ink)}
+.selo{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px}
+.selo.ok{background:#e3eefc;color:#134077}.selo.atencao{background:#fff1da;color:#8a4b06}.selo.ruim{background:#fde8e7;color:#a3211d}
+#tLim small{display:block;font-size:11px;color:var(--mut)}

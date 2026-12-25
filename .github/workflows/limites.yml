@@ -1,0 +1,35 @@
+name: Limites legais (Siconfi)
+
+on:
+  schedule:
+    - cron: "47 8 * * *"      # 05:47 de Brasília
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/limites.yml", "scripts/limites.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: limites
+
+jobs:
+  limites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p "test_limites.py" -v
+      - run: python scripts/limites.py
+      - name: Gravar (dispara novo deploy na Vercel)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f public/limites.json ] && git add public/limites.json
+          git diff --cached --quiet || (git commit -m "chore(data): limites legais" && git pull --rebase -q && git push)
