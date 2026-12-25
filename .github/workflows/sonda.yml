@@ -1,0 +1,11 @@
+name: Sonda
+on:
+  push:
+    paths: [scripts/sonda.py]
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/sonda.py
