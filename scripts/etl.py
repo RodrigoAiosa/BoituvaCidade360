@@ -282,7 +282,15 @@ def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[di
         return portais[-1]
 
     def periodo(ano, ini, fim):
-        r = coletar_periodo(nova(), ano, ini, fim)
+        for tentativa in (1, 2, 3):
+            try:
+                r = coletar_periodo(nova(), ano, ini, fim)
+                break
+            except (OSError, RuntimeError) as e:     # o portal às vezes devolve visões que não fecham
+                if tentativa == 3:
+                    raise
+                print(f"{ini} a {fim}: {e}; nova tentativa", flush=True)
+                time.sleep(20 * tentativa)
         print(f"{ini} a {fim} ok", flush=True)
         return r
 
@@ -323,8 +331,14 @@ def coletar(hoje: datetime, antigos: dict, rapido: bool, tudo: bool) -> tuple[di
                               "meses": {m: {k: v for k, v in f.result().items() if k != "atualizado"} for m, f in meses.items()},
                               "credores": cred.result() if cred else SEM_CREDORES}
         for ano, (mes, ate_ant, f) in parciais.items():
-            bloco = {k: v for k, v in f.result().items() if k != "atualizado"}
-            anos[str(ano)]["parcial_anterior"] = {"mes": mes, "ate": ate_ant, "bloco": bloco}
+            try:
+                bloco = {k: v for k, v in f.result().items() if k != "atualizado"}
+                anos[str(ano)]["parcial_anterior"] = {"mes": mes, "ate": ate_ant, "bloco": bloco}
+            except Exception as e:  # noqa: BLE001  (o recorte não derruba a coleta)
+                avisos.append(f"recorte {ate_ant}: {e}")
+                velho = antigos.get(str(ano), {}).get("parcial_anterior")
+                if velho and velho["mes"] == mes:
+                    anos[str(ano)]["parcial_anterior"] = velho
     return anos, sum(p.pedidos for p in portais), avisos
 
 

@@ -1,0 +1,52 @@
+"""Sem rede: trechos no formato do detalhe de empenho (valores reais do empenho 8129/2026)."""
+import importlib.util, unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+def carregar(nome, caminho):
+    spec = importlib.util.spec_from_file_location(nome, RAIZ / caminho)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+notas = carregar("notas_etl", "scripts/notas.py")
+api = carregar("notas_api", "api/notas.py")
+
+def tr(*c): return "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
+def tab(titulo, *linhas): return f"<table id='tbTabela'><tr><th><table><tr><td>{titulo}</td></tr></table></th></tr>{''.join(linhas)}</table>"
+
+HTML = ("<table>" + tr("Unidade:", "SEC MUN EDUCAÇÃO") + tr("Desdobramento da Despesa:", "3.3.90.39.78 - LIMPEZA E CONSERVAÇÃO") + "</table>"
+    + tab("Histórico do Empenho", tr("Item", "Quantidade", "Unidade", "Valor Unitário", "Total"),
+          tr("ROÇADA MECANIZADA", "1,0000", "M2", "R$ 25.976,08", "R$ 25.976,08"), tr("Totais", "", "", "R$ 1,00", "R$ 1,00"))
+    + tab("Documentos", tr("Data Liquidação", "Tipo do Documento", "Número", "Série", "Descrição", "Chave", "Emissão", "Valor", "Arquivo"),
+          tr("13/10/2026", "1 - Nota Fiscal", "1187", "-", "0", "-", "15/09/2026", "R$ 25.976,08", "-"))
+    + tab("Liquidações", tr("Data da Liquidação", "Número de Liquidação", "Complemento Histórico", "Valor Liquidado", "Valor Estornado"),
+          tr("13/10/2026", "1298695", "NF - 1187 de 15/09/2026", "R$ 25.976,08", "-"))
+    + tab("Pagamentos", tr("Data do Pagamento", "Número do Pagamento", "Número de liquidação", "Complemento", "Valor Pago", "Valor Estornado"),
+          tr("23/11/2026", "1475741", "1298695", "x", "R$ 21.509,39", "-"))
+    + tab("Retenções", tr("Data da Retenção", "Número da Retenção", "Número de liquidação", "Complemento", "Valor da Retenção", "Valor Estornado"),
+          tr("13/10/2026", "1", "1298695", "", "R$ 623,43", "-"), tr("13/10/2026", "2", "1298695", "", "R$ 1.039,04", "-"),
+          tr("13/10/2026", "3", "1298695", "", "R$ 2.804,22", "-")))
+
+
+class Notas(unittest.TestCase):
+    def test_cruzamento_e_busca(self):
+        d = notas.detalhe(notas.Linhas(HTML).linhas)
+        self.assertEqual(d["itens"], ["ROÇADA MECANIZADA"])
+        self.assertEqual(d["secretaria"], "SEC MUN EDUCAÇÃO")
+        l = d["liqs"][0]
+        self.assertEqual((l["notas"][0][1], l["pago"], l["retido"], l["pago_em"]), ("1187", 21509.39, 4466.69, "23/11/2026"))
+        d.update(fornecedor="PROPOSTA LTDA", numero="008129", data="30/07/2026", ug="PM", v=[25976.08, 25976.08, 25976.08, 0])
+        base = {"empenhos": {"PM|008129": d}}
+        r = api.montar({"q": ["rocada 1187"]}, base)
+        self.assertEqual((r["total"], r["linhas"][0]["saldo"]), (1, 0))
+        self.assertEqual(api.montar({"q": ["asfalto"]}, base)["total"], 0)
+
+    def test_links_da_lista_de_empenhos(self):
+        h = ("<table id='tbTabela1'><tr><td><a href=\"javascript:I();montaURL('/pronimtb/index.asp?acao=3&amp;item=10&amp;visao=3&amp;empenho=008129');\">30/07/2026</a></td>"
+             + "".join(f"<td>{x}</td>" for x in ["008129", "PM", "X LTDA", "R$ 2,00", "R$ 0,00", "R$ 2,00", "R$ 1,00", "R$ 0,00"]) + "</tr></table>")
+        e = notas.empenhos_da_lista(notas.Linhas(h).linhas)[0]
+        self.assertEqual((e["numero"], e["v"]), ("008129", [2.0, 2.0, 1.0, 0.0]))
+        self.assertIn("visao=3", e["url"])
+
+
+if __name__ == "__main__":
+    unittest.main()

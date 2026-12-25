@@ -63,6 +63,32 @@ function tabela(id, cab, linhas) {
   filtrar(id);
 }
 
+async function carregarNF() {
+  const ano = D.filtro.ano, q = $("buscaNF").value.trim(), vez = carregarNF.vez = (carregarNF.vez || 0) + 1;
+  const cab = ["Fornecedor e serviço", "Nota fiscal", "Liquidado em", "Valor", "Retido", "Pago", "Saldo"];
+  try {
+    const r = await fetch("/api/notas?" + new URLSearchParams({ ano, q }));
+    const j = await r.json();
+    if (vez !== carregarNF.vez) return;
+    if (!r.ok) throw new Error(j.erro);
+    $("tNF").innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` + (j.linhas.map(l => `<tr>
+      <td title="${esc(l.itens.join("; "))}"><b>${esc(l.fornecedor)}</b><small>${esc(l.servico.replace(/^[\d.]+ - /, ""))} · ${esc(l.secretaria)} · empenho ${esc(l.empenho)}${l.conferir ? " ⚠" : ""}</small></td>
+      <td>${l.notas.map(n => `${esc(n[1])} <small>${esc(n[2])}</small>`).join("") || '<span class="vz">sem nota</span>'}</td>
+      <td>${esc(l.liquidado_em)}</td><td>${brl(l.valor)}</td><td>${brl(l.retido)}</td>
+      <td>${brl(l.pago)}${l.pago_em ? `<small>${esc(l.pago_em)}</small>` : ""}</td><td>${brl(l.saldo)}</td></tr>`).join("")
+      || `<tr><td colspan="7">Nada encontrado.</td></tr>`) + "</tbody>";
+    $("nfQtd").textContent = j.total > j.linhas.length ? `${j.linhas.length} mais recentes de ${j.total}` : `${j.total} linhas`;
+    const s = j.soma;
+    $("nfNota").textContent = `Soma do filtro: ${brl(s.valor)} liquidado, ${brl(s.retido)} retido, ${brl(s.pago)} pago, ${brl(s.saldo)} de saldo. ${j.fornecedores} fornecedores coletados.` +
+      (j.completo ? "" : " A coleta deste ano ainda está em andamento: a lista e as somas estão incompletas.");
+  } catch (e) {
+    if (vez !== carregarNF.vez) return;
+    $("tNF").innerHTML = ""; $("nfQtd").textContent = ""; $("nfNota").textContent = e.message;
+  }
+}
+let esperaNF;
+$("buscaNF").addEventListener("input", () => { clearTimeout(esperaNF); esperaNF = setTimeout(() => D && carregarNF(), 300); });
+
 function render() {
   const k = D.kpis, f = D.filtro;
   const cartao = (t, v, s, campo, cls = "") => {
@@ -209,6 +235,7 @@ async function carregar() {
     $("mes").innerHTML = '<option value="">Ano inteiro</option>' + D.opcoes.meses.map(m => `<option value="${m}">${MESES[+m - 1]}</option>`).join("");
     $("mes").value = D.filtro.mes;
     render();
+    carregarNF();
   } catch (e) {
     $("aviso").textContent = "Não foi possível carregar os dados. " + e.message;
     $("aviso").style.display = "block";

@@ -4,6 +4,10 @@ Painel das receitas e despesas da Prefeitura de Boituva/SP desde 2024, no mesmo 
 [ReclamacaoAnatel](https://github.com/RodrigoAiosa/ReclamacaoAnatel): coletor em Python no GitHub Actions,
 dados versionados no repositório, API e front-end na Vercel.
 
+## Notas fiscais
+
+`scripts/notas.py` cruza nota fiscal, liquidação, retenções e pagamento dos maiores fornecedores (workflow `notas.yml`, diário). Só relê empenhos novos ou alterados e continua em nova execução quando não termina a tempo.
+
 ## Como funciona
 
 1. `scripts/etl.py` lê as telas de consulta do [portal de transparência](https://webapp1-boituva.cidade360.cloud/pronimtb/)

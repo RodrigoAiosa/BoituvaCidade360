@@ -1,0 +1,48 @@
+name: Notas fiscais dos fornecedores
+
+on:
+  schedule:
+    - cron: "17 10 * * *"      # 07:17 de Brasília, depois da coleta principal
+  workflow_dispatch:
+    inputs:
+      limite:
+        description: "Máximo de empenhos nesta execução (teste)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: [".github/workflows/notas.yml", "scripts/notas.py"]
+
+permissions:
+  contents: write
+  actions: write        # para continuar a coleta em nova execução
+
+concurrency:
+  group: notas
+
+jobs:
+  notas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testes
+        run: python -m unittest discover -s tests
+      - name: Coletar notas e pagamentos
+        timeout-minutes: 35
+        run: python scripts/notas.py --minutos 20 ${{ github.event_name == 'push' && '--limite 16' || inputs.limite && format('--limite {0}', inputs.limite) || '' }}
+      - name: Gravar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/notas-*.json
+          git diff --cached --quiet || (git commit -m "chore(data): notas fiscais" && git pull --rebase -q && git push)
+      - name: Continuar se faltar
+        if: ${{ github.event_name != 'push' && !inputs.limite }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import json,sys;s=json.load(open('data/notas-status.json'));sys.exit(0 if s['faltam'] and s['lidos'] else 1)" \
+            && gh workflow run notas.yml || echo "nada a continuar"
