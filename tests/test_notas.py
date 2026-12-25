@@ -1,5 +1,6 @@
 """Sem rede: trechos no formato do detalhe de empenho (valores reais do empenho 8129/2026)."""
 import importlib.util, unittest
+from unittest import mock
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -50,3 +51,22 @@ class Notas(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SessaoNova(unittest.TestCase):
+    def test_abre_a_lista_de_credores_antes_de_qualquer_pagina(self):
+        pedidos = []
+
+        class Falso:
+            def selecionar(self, *a):
+                pass
+
+            def texto(self, url):
+                pedidos.append(url)
+                return ""
+
+        with mock.patch.object(notas.etl, "Portal", Falso), mock.patch.object(notas.etl, "conferir"), \
+                mock.patch.object(notas.etl, "Pagina"):
+            notas.Sessoes().ler(2026, "01/01/2026", "25/12/2026", "index.asp?visao=2")
+        self.assertIn("visao=1", pedidos[0])
+        self.assertEqual(pedidos[1], "index.asp?visao=2")

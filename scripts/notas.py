@@ -163,6 +163,8 @@ class Sessoes(threading.local):
                 if self.portal is None or self.ano != ano:
                     self.portal = etl.Portal()
                     self.portal.selecionar(ano, ini, fim)
+                    # o portal só devolve os empenhos (visao=2) a uma sessão que já abriu a lista de credores
+                    self.portal.texto(lista_credores(ano, ini, fim, 1))
                     self.ano = ano
                 html = self.portal.texto(url)
                 etl.conferir(etl.Pagina(html), ano, ini, fim)
@@ -173,14 +175,18 @@ class Sessoes(threading.local):
                     raise
 
 
+def lista_credores(ano, ini: str, fim: str, pagina: int) -> str:
+    iso = lambda d: d[6:] + d[3:5] + d[:2]
+    return (f"index.asp?acao=3&item=10&visao=1&nivel=0&datainicial=-1&datafinal=-1&numpag={pagina}"
+            f"&ano={ano}&mesinicial={iso(ini)}&mesfinal={iso(fim)}&unidadegestora=-1&fonterecurso=-1")
+
+
 def fornecedores(sessao: Sessoes, ano, ini, fim, nomes: set[str]) -> dict[str, list[tuple[str, float]]]:
     """nome -> [(link dos empenhos, pago no ano)], lendo a lista de credores."""
     achados: dict[str, list] = {}
-    iso = lambda d: d[6:] + d[3:5] + d[:2]
     anterior = None
     for n in range(1, 301):
-        html = sessao.ler(ano, ini, fim, f"index.asp?acao=3&item=10&visao=1&nivel=0&datainicial=-1&datafinal=-1&numpag={n}"
-                          f"&ano={ano}&mesinicial={iso(ini)}&mesfinal={iso(fim)}&unidadegestora=-1&fonterecurso=-1")
+        html = sessao.ler(ano, ini, fim, lista_credores(ano, ini, fim, n))
         linhas = [(c, h) for c, h in Linhas(html).linhas if len(c) >= 6 and all(etl.eh_valor(x) for x in c[-5:]) and caminho(h, 2)]
         if not linhas or [c for c, _ in linhas] == anterior:
             break
@@ -243,6 +249,8 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
             continue
         pago_lista = sum(p for _, p in lista[nome])
         soma = sum(e["v"][2] for e in emps)
+        if not emps and abs(pago_lista) > 1:
+            falhou += 1          # lista vazia com valor pago é falha de leitura: tenta de novo depois
         if abs(soma - pago_lista) > 1:
             print(f"{ano} {nome}: empenhos somam {soma:.2f}, lista de credores diz {pago_lista:.2f}", flush=True)
         for e in emps:
