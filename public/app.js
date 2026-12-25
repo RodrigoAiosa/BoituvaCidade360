@@ -145,7 +145,8 @@ function render() {
   const cartao = (t, v, s, campo, cls = "") => {
     const x = D.variacao;
     const linha = campo ? `<div class="s">MoM ${x.mes_ref ? nomeMes(x.mes_ref) : ""} ${vari(x.mom[campo])}<br>YoY ${periodo(x.meses)} ${vari(x.yoy[campo])}</div>` : "";
-    return `<div class="card kpi"><div class="t">${t}</div><div class="v ${cls}">${curto(v)}</div><div class="s" title="${brl(v)}">${s}</div>${linha}</div>`;
+    const destino = { Arrecadado: "receitas", Empenhado: "despesas", Liquidado: "despesas", Pago: "despesas" }[t];
+    return `<div class="card kpi"${destino ? ` data-ir="${destino}" role="link" tabindex="0" title="Ver ${destino}"` : ""}><div class="t">${t}${destino ? " ›" : ""}</div><div class="v ${cls}">${curto(v)}</div><div class="s" title="${brl(v)}">${s}</div>${linha}</div>`;
   };
   $("kpis").innerHTML =
     cartao("Arrecadado", k.arrecadado, f.mes ? "no mês" : `${pct(k.arrecadado, k.previsto)} do previsto`, "arrecadado") +
@@ -261,17 +262,30 @@ function renderAnalises() {
     }));
 }
 
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.t));
-});
+// cada aba tem endereço próprio: o botão Voltar, o recarregar e o link copiado mantêm o lugar
+const ABAS = ["geral", "receitas", "despesas", "analises", "fornecedores", "metodologia"];
+const hashDa = t => "#" + (t === "geral" ? "painel" : t);
+const irPara = t => { if (location.hash === hashDa(t)) window.scrollTo(0, 0); else location.hash = hashDa(t); };
+function marcarAba(t) {
+  document.querySelectorAll(".tab, #atalhoAbas button").forEach(x => {
+    const on = x.dataset.t === t;
+    x.classList.toggle("on", on);
+    if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => irPara(b.dataset.t));
 function rota() {
-  const notas = location.hash === "#notas";   // volta da página de detalhes de uma nota
-  const painel = notas || location.hash === "#painel";
-  if (notas) document.querySelector(".tab[data-t=fornecedores]").click();
+  const h = location.hash.slice(1);
+  const aba = h === "painel" ? "geral" : h === "notas" ? "fornecedores" : ABAS.includes(h) ? h : "";
+  const painel = !!aba;
+  if (painel) marcarAba(aba);
   $("capa").style.display = painel ? "none" : ""; $("painel").style.display = painel ? "block" : "none";
   window.scrollTo(0, 0);
-  if (painel) requestAnimationFrame(() => Object.values(graficos).forEach(g => g.resize()));
+  if (painel) {
+    document.querySelector(".tab.on").scrollIntoView({ block: "nearest", inline: "nearest" });
+    requestAnimationFrame(() => Object.values(graficos).forEach(g => g.resize()));
+  }
 }
 addEventListener("hashchange", rota); rota();
 document.addEventListener("click", e => {
@@ -282,7 +296,7 @@ document.addEventListener("click", e => {
 
 async function carregar() {
   try {
-    const r = await fetch("/api/dados?" + new URLSearchParams({ ano: $("ano").value || new URLSearchParams(location.search).get("ano") || "", mes: $("mes").value }));
+    const r = await fetch("/api/dados?" + new URLSearchParams({ ano: $("ano").value || new URLSearchParams(location.search).get("ano") || "", mes: $("mes").value || (D ? "" : new URLSearchParams(location.search).get("mes") || "") }));
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro);
     D = j;
@@ -291,10 +305,13 @@ async function carregar() {
     $("ano").value = D.filtro.ano;
     $("mes").innerHTML = '<option value="">Ano inteiro</option>' + D.opcoes.meses.map(m => `<option value="${m}">${MESES[+m - 1]}</option>`).join("");
     $("mes").value = D.filtro.mes;
+    const q = new URLSearchParams({ ano: D.filtro.ano, ...(D.filtro.mes && { mes: D.filtro.mes }) });
+    history.replaceState(null, "", "?" + q + location.hash);
+    $("periodo").textContent = `${D.filtro.ano} · ${D.filtro.mes ? MESES[+D.filtro.mes - 1] : "ano inteiro"}`;
     render();
     await carregarNF();
     if (location.hash === "#notas") {   // só rola depois que as tabelas acima têm altura
-      history.replaceState(null, "", "#painel");
+      history.replaceState(null, "", "#fornecedores");
       requestAnimationFrame(() => $("cardNF").scrollIntoView());
     }
   } catch (e) {
@@ -306,3 +323,48 @@ async function carregar() {
 $("ano").onchange = $("mes").onchange = carregar;
 $("visao").onchange = () => D && renderDespesa();
 carregar();
+
+// ---------------- navegação: barra que acompanha a rolagem, atalhos e caminhos diretos
+const barra = document.body.appendChild(Object.assign(document.createElement("div"), { id: "barra", hidden: true }));
+barra.innerHTML = `<nav id="atalhoAbas" aria-label="Abas">${[...document.querySelectorAll(".tab")].map(b => `<button type="button" data-t="${b.dataset.t}">${b.textContent.trim()}</button>`).join("")}</nav>
+  <button type="button" id="periodo" title="Trocar ano ou mês"></button><button type="button" id="topo" aria-label="Voltar ao topo">↑ Topo</button>`;
+barra.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.t) return irPara(b.dataset.t);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (b.id === "periodo") $("ano").focus({ preventScroll: true });
+});
+const verBarra = () => {
+  barra.hidden = !(document.querySelector(".tabs").getBoundingClientRect().bottom < 0 && $("painel").style.display !== "none");
+  if (!barra.hidden) barra.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
+addEventListener("scroll", verBarra, { passive: true });
+addEventListener("hashchange", verBarra);
+marcarAba(document.querySelector(".tab.on").dataset.t);
+
+["click", "keydown"].forEach(ev => $("kpis").addEventListener(ev, e => {
+  const c = e.target.closest("[data-ir]");
+  if (c && (ev === "click" || e.key === "Enter")) irPara(c.dataset.ir);
+}));
+
+// seções das abas longas: um botão leva direto a cada uma
+["analises", "fornecedores"].forEach(t => {
+  const pane = $("p-" + t), secoes = [...pane.querySelectorAll(".card h2")];
+  const nav = Object.assign(document.createElement("nav"), { className: "atalhos" });
+  nav.setAttribute("aria-label", "Ir para a seção");
+  secoes.forEach(h => {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: h.textContent });
+    b.onclick = () => h.closest(".card").scrollIntoView({ behavior: "smooth" });
+    nav.append(b);
+  });
+  pane.prepend(nav);
+});
+
+// clicar em um recebedor mostra as notas dele
+$("tForn").addEventListener("click", e => {
+  const td = e.target.closest("tbody td:first-child");
+  if (!td || td.colSpan > 1) return;
+  $("buscaNF").value = td.textContent.trim();
+  carregarNF().then(() => $("cardNF").scrollIntoView({ behavior: "smooth" }));
+});

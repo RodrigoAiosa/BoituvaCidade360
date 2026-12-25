@@ -131,3 +131,30 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 .nf .busca{flex-wrap:wrap}
 .filtro-alerta{font:inherit;font-size:13px;padding:7px 12px;border:1.5px solid var(--linha);border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
 .filtro-alerta[aria-pressed="true"]{background:#b45309;border-color:#b45309;color:#fff}
+
+/* navegação */
+#barra{position:fixed;top:0;left:0;right:0;z-index:15;display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--marinho);box-shadow:0 2px 8px #0004}
+#barra[hidden]{display:none}
+#atalhoAbas{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0}
+#barra button{font:600 13px inherit;font-family:inherit;white-space:nowrap;min-height:36px;padding:6px 12px;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
+#barra button:hover{background:#ffffff22}
+#atalhoAbas button.on{background:#fff;color:var(--marinho)}
+#periodo,#topo{border:1px solid #ffffff55!important}
+#periodo:empty{display:none}
+.atalhos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.atalhos button{font:600 12.5px inherit;font-family:inherit;min-height:36px;padding:6px 14px;border:1.5px solid #94b8da;border-radius:18px;background:#fff;color:var(--marinho);cursor:pointer}
+.atalhos button:hover{border-color:var(--azul);color:var(--azul)}
+.card{scroll-margin-top:60px}
+.kpi[data-ir]{cursor:pointer;transition:box-shadow .15s,transform .15s}
+.kpi[data-ir]:hover{box-shadow:0 4px 14px #13407740;transform:translateY(-1px)}
+#tForn tbody td:first-child:not([colspan]){color:var(--azul);cursor:pointer}
+#tForn tbody td:first-child:not([colspan]):hover{text-decoration:underline}
+button:focus-visible,[data-ir]:focus-visible,select:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
+/* em telas estreitas os filtros viram uma faixa, e os números aparecem na primeira dobra */
+@media(max-width:1100px){
+  aside{display:grid;grid-template-columns:minmax(90px,150px) 1fr 1fr;gap:8px 12px;align-items:end;padding:12px}
+  .marca{align-self:center;padding:0}.marca small{display:none}
+  aside label{font-size:13px}aside select{min-height:44px}
+  .dica{grid-column:1/-1;margin:0}
+}
+@media(max-width:600px){aside{grid-template-columns:1fr 1fr}.marca{grid-column:1/-1}.marca img{max-width:140px}#topo{display:none}}
