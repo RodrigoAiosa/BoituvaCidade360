@@ -9,3 +9,4 @@ data_hora_brasilia,status,gatilho,run_id,requisicoes,duracao_segundos,mensagem
 2026-12-25T11:24:53-03:00,erro,push,51798644595,,312,RuntimeError: 2025 01/12/2025: despesa por funcao não fecha com natureza
 2026-12-25T11:39:39-03:00,sem_novidades,push,51800447956,176,322,recorte 25/12/2025: 2025 01/12/2025: despesa por funcao não fecha com natureza
 2026-12-25T11:51:14-03:00,sem_novidades,push,51801873690,176,316,recorte 25/12/2025: 2025 01/12/2025: despesa por funcao não fecha com natureza (coluna 1: 1759827.44 x 20326412.07)
+2026-12-25T13:01:05-03:00,sem_novidades,schedule,51810521914,176,315,recorte 25/12/2025: 2025 01/12/2025: despesa por funcao não fecha com natureza (coluna 1: 1759827.44 x 20326412.07)
