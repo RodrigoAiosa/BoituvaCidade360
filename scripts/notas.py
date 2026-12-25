@@ -19,8 +19,8 @@ import etl  # noqa: E402
 
 PASTA = etl.ROOT / "data"
 PARALELO = 4
-# entes públicos não são fornecedores (repasses e folha, sem nota fiscal)
-IGNORAR = re.compile(r"^(PREFEITURA|MUNICIPIO|CAMARA MUNICIPAL)")
+# entes públicos e INSS não são fornecedores (repasses, folha e encargos, sem nota fiscal)
+IGNORAR = re.compile(r"^(PREFEITURA|MUNICIPIO|CAMARA MUNICIPAL|INSTITUTO NACIONAL DO SEGURO SOCIAL)")
 
 
 class Linhas(HTMLParser):
