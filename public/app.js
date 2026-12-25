@@ -261,8 +261,14 @@ function renderAnalises() {
     }));
 }
 
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.t));
+});
 function rota() {
-  const painel = location.hash === "#painel";
+  const notas = location.hash === "#notas";   // volta da página de detalhes de uma nota
+  const painel = notas || location.hash === "#painel";
+  if (notas) document.querySelector(".tab[data-t=fornecedores]").click();
   $("capa").style.display = painel ? "none" : ""; $("painel").style.display = painel ? "block" : "none";
   window.scrollTo(0, 0);
   if (painel) requestAnimationFrame(() => Object.values(graficos).forEach(g => g.resize()));
@@ -276,7 +282,7 @@ document.addEventListener("click", e => {
 
 async function carregar() {
   try {
-    const r = await fetch("/api/dados?" + new URLSearchParams({ ano: $("ano").value, mes: $("mes").value }));
+    const r = await fetch("/api/dados?" + new URLSearchParams({ ano: $("ano").value || new URLSearchParams(location.search).get("ano") || "", mes: $("mes").value }));
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro);
     D = j;
@@ -286,17 +292,17 @@ async function carregar() {
     $("mes").innerHTML = '<option value="">Ano inteiro</option>' + D.opcoes.meses.map(m => `<option value="${m}">${MESES[+m - 1]}</option>`).join("");
     $("mes").value = D.filtro.mes;
     render();
-    carregarNF();
+    await carregarNF();
+    if (location.hash === "#notas") {   // só rola depois que as tabelas acima têm altura
+      history.replaceState(null, "", "#painel");
+      requestAnimationFrame(() => $("cardNF").scrollIntoView());
+    }
   } catch (e) {
     $("aviso").textContent = "Não foi possível carregar os dados. " + e.message;
     $("aviso").style.display = "block";
   }
 }
 
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.t));
-});
 $("ano").onchange = $("mes").onchange = carregar;
 $("visao").onchange = () => D && renderDespesa();
 carregar();

@@ -35,6 +35,9 @@ function montar({ empenho: e, i }) {
       `<tr${n === i ? ' class="atual"' : ""}><td>${esc(x.data)}</td><td>${x.notas.map(t => esc(t[1])).join(", ") || "–"}</td><td>${brl(x.valor)}</td><td>${brl(x.retido)}</td><td>${brl(x.pago)}</td></tr>`)));
 }
 
+const ano = new URLSearchParams(location.search).get("ano");
+if (/^\d{4}$/.test(ano)) document.getElementById("voltar").href = `./?ano=${ano}#notas`;
+
 (async () => {
   const c = document.getElementById("conteudo");
   try {
