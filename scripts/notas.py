@@ -102,6 +102,7 @@ def empenhos_da_lista(linhas) -> list[dict]:
 
 ROTULOS = {"Unidade:": "secretaria", "Função:": "funcao", "Desdobramento da Despesa:": "servico",
            "Contrato:": "contrato", "Licitação:": "licitacao"}
+AJUDA = "Usar o Ctrl"
 
 
 def detalhe(linhas) -> dict:
@@ -110,7 +111,8 @@ def detalhe(linhas) -> dict:
     itens, notas, liqs, pagos, retido, secao = [], [], {}, {}, {}, ""
     for c, _ in linhas:
         for i, cel in enumerate(c[:-1]):
-            if cel in ROTULOS and not d[ROTULOS[cel]]:
+            # o formulário de pesquisa da página repete os rótulos, seguidos do texto de ajuda da lista
+            if cel in ROTULOS and not d[ROTULOS[cel]] and not c[i + 1].startswith(AJUDA):
                 d[ROTULOS[cel]] = c[i + 1]
         cab = set(c)
         novo = ("itens" if {"Item", "Quantidade"} <= cab else
@@ -256,7 +258,7 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
         for e in emps:
             chave = f"{e['ug']}|{e['numero']}"
             velho = dados["empenhos"].get(chave)
-            if not velho or velho["v"] != e["v"]:
+            if not velho or velho["v"] != e["v"] or velho.get("servico", "").startswith(AJUDA):
                 pendentes.append((chave, nome, e))
     total = len(pendentes)
     pendentes = pendentes[:limite]

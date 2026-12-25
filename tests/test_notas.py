@@ -14,7 +14,7 @@ api = carregar("notas_api", "api/notas.py")
 def tr(*c): return "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
 def tab(titulo, *linhas): return f"<table id='tbTabela'><tr><th><table><tr><td>{titulo}</td></tr></table></th></tr>{''.join(linhas)}</table>"
 
-HTML = ("<table>" + tr("Unidade:", "SEC MUN EDUCAÇÃO") + tr("Desdobramento da Despesa:", "3.3.90.39.78 - LIMPEZA E CONSERVAÇÃO") + "</table>"
+HTML = ("<table>" + tr("Desdobramento da Despesa:", "Usar o Ctrl para marcar mais de uma opção.") + tr("Unidade:", "SEC MUN EDUCAÇÃO") + tr("Desdobramento da Despesa:", "3.3.90.39.78 - LIMPEZA E CONSERVAÇÃO") + "</table>"
     + tab("Histórico do Empenho", tr("Item", "Quantidade", "Unidade", "Valor Unitário", "Total"),
           tr("ROÇADA MECANIZADA", "1,0000", "M2", "R$ 25.976,08", "R$ 25.976,08"), tr("Totais", "", "", "R$ 1,00", "R$ 1,00"))
     + tab("Documentos", tr("Data Liquidação", "Tipo do Documento", "Número", "Série", "Descrição", "Chave", "Emissão", "Valor", "Arquivo"),
