@@ -102,3 +102,7 @@ button.tab{font-family:inherit;border-width:3px 0 0;border-style:solid;margin-to
 .mp-nota{background:#fff1da;border-left:5px solid var(--laranja);color:var(--marinho);font-weight:600;padding:6px 10px;margin:0 0 8px;border-radius:6px}
 #tMes tr.mp-linha td{background:#fff1da}.mp{font-weight:700}
 .cel.mp-cel{outline:2px solid var(--laranja);outline-offset:-2px}
+
+.busca{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12px;color:var(--mut)}
+.busca input{flex:0 1 360px;min-width:0;font:inherit;font-size:13px;padding:7px 10px;border:1.5px solid var(--linha);border-radius:8px;color:var(--ink)}
+.busca input:focus{outline:2px solid var(--azul);border-color:transparent}

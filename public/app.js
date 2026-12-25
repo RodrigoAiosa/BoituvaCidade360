@@ -29,10 +29,38 @@ const barras = (id, rotulos, series, horizontal) => grafico(id, {
   data: { labels: rotulos, datasets: series.map(([label, data, cor]) => ({ label, data, backgroundColor: cor, borderRadius: 4 })) }
 });
 
+// busca em tempo real nas tabelas longas (ignora acentos e maiúsculas)
+const BUSCAS = { tForn: "Buscar organização (entre as 50 maiores)", tRec: "Buscar origem da receita", tDesp: "Buscar descrição",
+  tPart: "Buscar função", tMapa: "Buscar função" };
+const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function filtrar(id) {
+  const campo = document.getElementById("busca-" + id);
+  if (!campo) return;
+  const termos = simples(campo.value).split(/\s+/).filter(Boolean);
+  const linhas = [...$(id).querySelectorAll("tbody tr")];
+  let n = 0;
+  linhas.forEach(tr => {
+    const nome = simples(tr.cells[0].textContent), ok = termos.every(t => nome.includes(t));
+    tr.hidden = !ok; if (ok) n++;
+  });
+  campo.nextElementSibling.textContent = !termos.length ? "" : n ? `${n} de ${linhas.length}` : "Nada encontrado";
+}
+
+Object.entries(BUSCAS).forEach(([id, texto]) => {
+  const d = document.createElement("div");
+  d.className = "busca";
+  d.innerHTML = `<input type="search" id="busca-${id}" placeholder="${texto}…" aria-label="${texto}" autocomplete="off"><span aria-live="polite"></span>`;
+  const t = document.getElementById(id);
+  (t.closest(".rol") || t).before(d);
+  d.firstChild.addEventListener("input", () => filtrar(id));
+});
+
 function tabela(id, cab, linhas) {
   $(id).innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` +
     (linhas.length ? linhas.map(l => `<tr>${l.map((v, i) => `<td>${i ? v : esc(v)}</td>`).join("")}</tr>`).join("")
       : `<tr><td colspan="${cab.length}">Sem movimento no período.</td></tr>`) + "</tbody>";
+  filtrar(id);
 }
 
 function render() {
