@@ -10,7 +10,15 @@ s = notas.Sessoes()
 q = ("index.asp?acao=3&item=10&visao=1&nivel=0&datainicial=-1&datafinal=-1&numpag=1&ano=2026"
      f"&mesinicial=20260101&mesfinal={fim[6:]}{fim[3:5]}{fim[:2]}&unidadegestora=-1&fonterecurso=-1")
 html = s.ler(ano, ini, fim, q)
-linha = next((c, h) for c, h in notas.Linhas(html).linhas if "PROPOSTA ENG" in " ".join(c))
+todas = notas.Linhas(html).linhas
+print("linhas lista", len(todas))
+linha = next(((c, h) for c, h in todas if notas.caminho(h, 2) and c[0].startswith(("PROPOSTA", "FUNDACAO", "INSTITUTO", "IRMANDADE"))), None)
+if not linha:
+    for c, h in todas[:25]:
+        print("LINHA", c[:8], "|", h[:400])
+    i = html.find("visao=2")
+    print("TRECHO", repr(html[max(0, i - 900):i + 500]))
+    sys.exit(0)
 url = notas.caminho(linha[1], 2)
 print("LINK1", linha[1][:600]); print("URL", url)
 h2 = s.ler(ano, ini, fim, url)
