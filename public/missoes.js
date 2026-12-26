@@ -62,6 +62,7 @@
   function limpar() { destaque?.classList.remove("alvo"); destaque = null; guia.hidden = true; document.body.classList.remove("guiando"); }
   function mostrar(n) {
     const i = itens[n];
+    if (i.el().hidden) { if (n + 1 < itens.length) return mostrar(n + 1); limpar(); painel.hidden = false; return desenhar(); }
     limpar(); painel.hidden = true; aviso.hidden = true;
     irPara(i.aba);
     setTimeout(() => {   // espera a troca de aba desenhar os gráficos

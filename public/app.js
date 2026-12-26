@@ -99,6 +99,14 @@ function tabela(id, cab, linhas) {
   filtrar(id);
 }
 
+// ano sem notas coletadas: os cartões que dependem delas (e seus atalhos) somem
+function semNotas(sem) {
+  ["tNF", "tPrazo", "alertas"].forEach(id => {
+    const card = $(id).closest(".card"), titulo = card.querySelector("h2").textContent;
+    card.hidden = sem;
+    document.querySelectorAll("#p-fornecedores .atalhos button").forEach(b => { if (b.textContent === titulo) b.hidden = sem; });
+  });
+}
 async function carregarNF() {
   const ano = D.filtro.ano, q = $("buscaNF").value.trim(), vez = carregarNF.vez = (carregarNF.vez || 0) + 1;
   const cab = ["Fornecedor e serviço", "Nota fiscal", "Liquidações do empenho", "Liquidado em", "Valor", "Retido", "Pago", "Saldo"];
@@ -106,6 +114,7 @@ async function carregarNF() {
     const r = await fetch("/api/notas?" + new URLSearchParams({ ano, q, alerta: $("nfAlerta").getAttribute("aria-pressed") === "true" ? 1 : 0 }));
     const j = await r.json();
     if (vez !== carregarNF.vez) return;
+    semNotas(r.status === 404);
     if (!r.ok) throw new Error(j.erro);
     carregarNF.linhas = j.linhas; dicaNF.hidden = true;
     $("tNF").innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` + (j.linhas.map((l, i) => `<tr class="nf-linha" data-i="${i}">
