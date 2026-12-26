@@ -15,8 +15,8 @@ const periodo = ms => ms.length > 1 ? `${nomeMes(ms[0])}–${nomeMes(ms.at(-1))}
 
 function grafico(id, cfg) { if (!window.Chart) return; graficos[id]?.destroy(); graficos[id] = new Chart($(id), cfg); }
 
-function opcoes(horizontal) {
-  const valor = { beginAtZero: true, ticks: { callback: curto } };
+function opcoes(horizontal, folga) {
+  const valor = { beginAtZero: true, ticks: { callback: curto }, ...(folga && { grace: "20%" }) };   // folga para o rótulo
   const cat = { grid: { display: false }, ticks: { autoSkip: false } };
   return {
     responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? "y" : "x",
@@ -40,7 +40,7 @@ const rotulos_barra = {
   }
 };
 const barras = (id, rotulos, series, horizontal, comRotulo) => grafico(id, {
-  type: "bar", options: { ...opcoes(horizontal), ...(comRotulo && { layout: { padding: { top: 46 } } }) },
+  type: "bar", options: opcoes(horizontal, comRotulo),
   plugins: comRotulo ? [rotulos_barra] : [],
   data: { labels: rotulos, datasets: series.map(([label, data, cor]) => ({ label, data, backgroundColor: cor, borderRadius: 4 })) }
 });
