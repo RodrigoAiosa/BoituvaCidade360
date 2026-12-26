@@ -346,6 +346,7 @@ async function carregar() {
     history.replaceState(null, "", "?" + q + location.hash);
     render();
     window.renderLimites?.(D.filtro.ano);
+    window.renderEstudos?.(D.filtro.ano);
     await carregarNF();
     if (location.hash === "#notas") {   // só rola depois que as tabelas acima têm altura
       history.replaceState(null, "", "#fornecedores");

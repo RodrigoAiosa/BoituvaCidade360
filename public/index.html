@@ -85,6 +85,10 @@
         <div class="card nf" id="cardNF"><h2>Notas fiscais × pagamentos</h2><div class="sub">Uma linha por liquidação, dos maiores fornecedores do ano selecionado; o filtro de mês não se aplica</div>
           <div class="busca"><input type="search" id="buscaNF" placeholder="Buscar fornecedor, serviço, secretaria ou nº da nota…" aria-label="Buscar nas notas fiscais" autocomplete="off"><button type="button" id="nfAlerta" class="filtro-alerta" aria-pressed="false" title="Mostrar somente empenhos cujo detalhe não fecha com o total do portal">⚠ Só com alerta</button><span id="nfQtd" aria-live="polite"></span></div>
           <div class="rol"><table id="tNF"></table></div><p class="nota" id="nfNota"></p></div>
+        <div class="card"><h2>Prazo de pagamento</h2><div class="sub">Dias entre a liquidação e o último pagamento, nas notas coletadas do ano; o filtro de mês não se aplica</div>
+          <p class="nota" id="prResumo">Carregando…</p><div class="rol"><table id="tPrazo"></table></div></div>
+        <div class="card"><h2>Alertas para conferir</h2><div class="sub">Sinais automáticos, não prova de irregularidade: confira no portal antes de concluir</div>
+          <div id="alertas"></div><p class="nota" id="alNota"></p></div>
       </section>
 
       <section class="pane" id="p-limites">
@@ -103,6 +107,7 @@
 <details class="ler"><summary>Traço (–)</summary><p>Sem base de comparação: mês em andamento (no YoY ele é comparado com os mesmos dias do ano anterior, marcado com ★), ano sem histórico ou valor anterior igual a zero.</p></details>
 <details class="ler"><summary>Fornecedores</summary><p>Só organizações aparecem pelo nome. Pessoas físicas, MEIs e nomes não reconhecidos são somados sem identificação.</p></details>
 <details class="ler"><summary>Notas fiscais</summary><p>Retido são os descontos na fonte; pago é o que foi para o fornecedor. No portal, o “Pago” soma os dois. O pagamento é ligado à liquidação: se ela tiver mais de uma nota, aparecem juntas. ⚠ indica detalhe que não fecha com o total do empenho.</p></details>
+<details class="ler"><summary>Prazo e alertas</summary><p>Prazo: dias da liquidação ao último pagamento; a mediana é o valor do meio. Alertas são regras automáticas sobre as notas coletadas dos maiores fornecedores e servem para conferência, não para acusar.</p></details>
 <details class="ler"><summary>Limites legais</summary><p>Percentuais dos demonstrativos que a Prefeitura envia ao Tesouro (Siconfi). O painel não os recalcula. Mínimos de educação, saúde e FUNDEB valem para o ano fechado; pessoal é medido a cada quadrimestre, sobre 12 meses.</p></details>
 <details class="ler"><summary>Fonte</summary><p>Telas de consulta do <a id="fonte" target="_blank" rel="noopener">portal de transparência</a>. Painel independente, sem vínculo com a Prefeitura.</p></details></div>
       </section>
@@ -110,6 +115,7 @@
   </div>
 </div>
 <script src="limites.js"></script>
+<script src="estudos.js"></script>
 <script src="app.js"></script>
 <script src="missoes.js"></script>
 </body>

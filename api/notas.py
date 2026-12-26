@@ -3,7 +3,11 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from pathlib import Path
 import json
+import sys
 import unicodedata
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _estudos import estudar  # noqa: E402
 
 PASTA = Path(__file__).resolve().parent.parent / "data"
 MAXIMO = 200
@@ -65,7 +69,8 @@ class handler(BaseHTTPRequestHandler):
             arq = PASTA / f"notas-{int(ano)}.json"
             if arq.exists():
                 base = json.loads(arq.read_text(encoding="utf-8"))
-                body, status = (um(q, base), 200) if "chave" in q else (montar(q, base), 200)
+                body, status = ((um(q, base), 200) if "chave" in q else (estudar(base), 200) if "estudo" in q
+                                else (montar(q, base), 200))
                 if body is None:
                     body, status = {"erro": "Lançamento não encontrado."}, 404
             else:
