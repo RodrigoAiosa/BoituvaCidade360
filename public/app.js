@@ -24,8 +24,24 @@ function opcoes(horizontal) {
     scales: horizontal ? { x: valor, y: { grid: { display: false }, ticks: { autoSkip: false, callback(v) { const t = this.getLabelForValue(v); return t.length > 34 ? t.slice(0, 33) + "…" : t; } } } } : { x: cat, y: valor }
   };
 }
-const barras = (id, rotulos, series, horizontal) => grafico(id, {
-  type: "bar", options: opcoes(horizontal),
+// valor abreviado em pé sobre cada barra ("43,4 mi"): cabe mesmo com 12 meses no celular
+const rotulos_barra = {
+  id: "rotulos",
+  afterDatasetsDraw(g) {
+    const c = g.ctx;
+    c.save(); c.fillStyle = "#17263a"; c.textAlign = "left"; c.textBaseline = "middle";
+    g.data.datasets.forEach((d, i) => !g.getDatasetMeta(i).hidden && g.getDatasetMeta(i).data.forEach((barra, j) => {
+      if (!d.data[j]) return;
+      c.font = `600 ${Math.max(8, Math.min(11, barra.width * .7))}px "Segoe UI",system-ui,sans-serif`;
+      c.save(); c.translate(barra.x, Math.min(barra.y, barra.base) - 4); c.rotate(-Math.PI / 2);
+      c.fillText(curto(d.data[j]).replace(/^(-?)R\$\s/, "$1"), 0, 0); c.restore();
+    }));
+    c.restore();
+  }
+};
+const barras = (id, rotulos, series, horizontal, comRotulo) => grafico(id, {
+  type: "bar", options: { ...opcoes(horizontal), ...(comRotulo && { layout: { padding: { top: 46 } } }) },
+  plugins: comRotulo ? [rotulos_barra] : [],
   data: { labels: rotulos, datasets: series.map(([label, data, cor]) => ({ label, data, backgroundColor: cor, borderRadius: 4 })) }
 });
 
@@ -156,7 +172,7 @@ function render() {
     cartao("Saldo", k.saldo, "arrecadado − pago", null, k.saldo < 0 ? "neg" : "");
 
   const meses = D.serie.map(s => MESES[+s.mes - 1]);
-  barras("cSerie", meses, [["Arrecadado", D.serie.map(s => s.arrecadado), "#0372c4"], ["Pago", D.serie.map(s => s.pago), "#ffa82d"]]);
+  barras("cSerie", meses, [["Arrecadado", D.serie.map(s => s.arrecadado), "#0372c4"], ["Pago", D.serie.map(s => s.pago), "#ffa82d"]], false, true);
   barras("cAnos", D.comparativo.map(c => c.ano), [["Arrecadado", D.comparativo.map(c => c.arrecadado), "#0372c4"], ["Pago", D.comparativo.map(c => c.pago), "#ffa82d"]]);
   const ult = D.comparativo.at(-1);
   $("subComp").textContent = `Total de cada ano. ${ult.ano} vai até ${ult.ate}.`;
