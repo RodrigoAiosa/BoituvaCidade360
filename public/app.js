@@ -267,8 +267,9 @@ const ABAS = ["geral", "receitas", "despesas", "analises", "fornecedores", "limi
 const hashDa = t => "#" + (t === "geral" ? "painel" : t);
 const irPara = t => { if (location.hash === hashDa(t)) window.scrollTo(0, 0); else location.hash = hashDa(t); };
 function marcarAba(t) {
-  document.querySelectorAll(".tab, #atalhoAbas button").forEach(x => {
-    const on = x.dataset.t === t;
+  $("painel").dataset.aba = t;   // o CSS decide quais cartões aparecem
+  document.querySelectorAll(".tab").forEach(x => {
+    const on = x.dataset.t === (t === "analises" ? "despesas" : t);
     x.classList.toggle("on", on);
     if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
   });
@@ -307,7 +308,6 @@ async function carregar() {
     $("mes").value = D.filtro.mes;
     const q = new URLSearchParams({ ano: D.filtro.ano, ...(D.filtro.mes && { mes: D.filtro.mes }) });
     history.replaceState(null, "", "?" + q + location.hash);
-    $("periodo").textContent = `${D.filtro.ano} · ${D.filtro.mes ? MESES[+D.filtro.mes - 1] : "ano inteiro"}`;
     render();
     window.renderLimites?.(D.filtro.ano);
     await carregarNF();
@@ -325,24 +325,13 @@ $("ano").onchange = $("mes").onchange = carregar;
 $("visao").onchange = () => D && renderDespesa();
 carregar();
 
-// ---------------- navegação: barra que acompanha a rolagem, atalhos e caminhos diretos
-const barra = document.body.appendChild(Object.assign(document.createElement("div"), { id: "barra", hidden: true }));
-barra.innerHTML = `<nav id="atalhoAbas" aria-label="Abas">${[...document.querySelectorAll(".tab")].map(b => `<button type="button" data-t="${b.dataset.t}">${b.textContent.trim()}</button>`).join("")}</nav>
-  <button type="button" id="periodo" title="Trocar ano ou mês"></button><button type="button" id="topo" aria-label="Voltar ao topo">↑ Topo</button>`;
-barra.addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  if (b.dataset.t) return irPara(b.dataset.t);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  if (b.id === "periodo") $("ano").focus({ preventScroll: true });
-});
-const verBarra = () => {
-  barra.hidden = !(document.querySelector(".tabs").getBoundingClientRect().bottom < 0 && $("painel").style.display !== "none");
-  if (!barra.hidden) barra.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-};
-addEventListener("scroll", verBarra, { passive: true });
-addEventListener("hashchange", verBarra);
-marcarAba(document.querySelector(".tab.on").dataset.t);
+// ---------------- navegação: topo fixo, atalhos e caminhos diretos
+const topo = document.querySelector(".topo");
+// em tela estreita a linha dos filtros rola para fora e só as abas ficam presas
+const fixarTopo = () => { topo.style.top = innerWidth <= 700 ? -topo.querySelector(".topo-l").offsetHeight + "px" : ""; };
+addEventListener("resize", fixarTopo); new ResizeObserver(fixarTopo).observe(topo.querySelector(".topo-l"));
+marcarAba(ABAS.find(t => $("p-" + t).classList.contains("on")));
+const abaInicial = location.hash.slice(1); if (ABAS.includes(abaInicial)) marcarAba(abaInicial);
 
 ["click", "keydown"].forEach(ev => $("kpis").addEventListener(ev, e => {
   const c = e.target.closest("[data-ir]");
@@ -368,4 +357,13 @@ $("tForn").addEventListener("click", e => {
   if (!td || td.colSpan > 1) return;
   $("buscaNF").value = td.textContent.trim();
   carregarNF().then(() => $("cardNF").scrollIntoView({ behavior: "smooth" }));
+});
+
+// Despesas reúne o detalhe e as análises
+["despesas", "analises"].forEach(t => {
+  const nav = Object.assign(document.createElement("nav"), { className: "subabas" });
+  nav.setAttribute("aria-label", "Visões da despesa");
+  nav.innerHTML = [["despesas", "Detalhe"], ["analises", "Análises"]]
+    .map(([v, n]) => `<a href="#${v}"${v === t ? ' aria-current="page"' : ""}>${n}</a>`).join("");
+  $("p-" + t).prepend(nav);
 });

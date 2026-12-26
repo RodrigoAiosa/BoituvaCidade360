@@ -47,6 +47,16 @@
       : `O Tesouro ainda não tem demonstrativos de ${ano} para Boituva.`;
     el("limCartoes").innerHTML = cartoes.join("");
 
+    // resumo na Visão Geral
+    const itens = [];
+    if (b) for (const [k, nome, , padrao] of MINIMOS) {
+      const x = a.rreo[b][k];
+      if (x) itens.push([nome, x.pct, statusMin(x, padrao, fechado)]);
+    }
+    if (q) itens.push(["Pessoal", a.rgf[q].pct, statusPessoal(a.rgf[q])]);
+    el("limResumo").innerHTML = itens.map(([nome, v, st]) => `<li><span>${nome}</span><b>${pc(v)}</b>${selo(st)}</li>`).join("");
+    el("resSub").textContent = itens.length ? `${ano}${b && !fechado ? `, parcial até o ${BIM(b)}` : ""}` : `Sem demonstrativos de ${ano}`;
+
     const anos = Object.keys(dados.anos).sort();
     const linhas = [...MINIMOS.map(([k, nome, , padrao]) => [`${nome} (mín. ${padrao}%)`, x => {
       const n = ultimo(x.rreo); return n && x.rreo[n][k] ? [x.rreo[n][k].pct, n === 6 ? "" : BIM(n)] : null;
@@ -61,5 +71,5 @@
   window.renderLimites = y => { ano = y; desenhar(); };
   fetch("limites.json").then(r => { if (!r.ok) throw 0; return r.json(); })
     .then(j => { dados = j; desenhar(); })
-    .catch(() => { el("limSit").textContent = "Os demonstrativos ainda não foram coletados."; });
+    .catch(() => { el("resSub").textContent = "Ainda não coletados"; el("limSit").textContent = "Os demonstrativos ainda não foram coletados."; });
 })();
