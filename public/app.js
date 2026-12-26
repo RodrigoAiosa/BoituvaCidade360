@@ -13,36 +13,56 @@ const vari = (v, u = "%") => v == null ? '<span class="vz">–</span>'
 const nomeMes = m => MESES[+m - 1];
 const periodo = ms => ms.length > 1 ? `${nomeMes(ms[0])}–${nomeMes(ms.at(-1))}` : ms.length ? nomeMes(ms[0]) : "–";
 
-function grafico(id, cfg) { if (!window.Chart) return; graficos[id]?.destroy(); graficos[id] = new Chart($(id), cfg); }
+const abreviado = v => curto(v).replace(/^(-?)R\$\s/, "$1");   // "43,4 mi"
+// rótulo abreviado em todos os gráficos: ao lado nas barras deitadas, em pé nas estreitas
+const rotulos = {
+  id: "rotulos",
+  afterDatasetsDraw(g) {
+    const c = g.ctx, deitado = g.options.indexAxis === "y", linha = g.config.type === "line";
+    const ultima = g.data.datasets.length - 1;
+    c.save(); c.textBaseline = "middle";
+    g.data.datasets.forEach((d, i) => {
+      const meta = g.getDatasetMeta(i);
+      if (meta.hidden) return;
+      const fim = d.data.reduce((u, v, j) => v ? j : u, -1);
+      meta.data.forEach((el, j) => {
+        const v = d.data[j];
+        // nas linhas, só o ano mais recente leva rótulo em todos os pontos; os outros, no último
+        if (!v || (linha && i !== ultima && j !== fim)) return;
+        // três anos lado a lado no celular não cabem: fica o mais recente (os outros no toque)
+        if (!linha && !deitado && ultima > 1 && el.width < 8 && i !== ultima && d.data.length > 6 && g.data.datasets.slice(i + 1).some(o => o.data[j])) return;
+        if (linha && i !== ultima && g.width < 500) return;   // no celular os finais se encavalam
+        const t = abreviado(v), px = linha ? 10 : Math.max(8, Math.min(11, (deitado ? el.height : el.width) * .7));
+        c.font = `600 ${px}px "Segoe UI",system-ui,sans-serif`;
+        c.fillStyle = linha && d.borderColor !== "#a9c8e8" ? d.borderColor : linha ? "#4a729c" : "#17263a";
+        if (deitado) { c.textAlign = "left"; c.fillText(t, Math.max(el.x, el.base) + 5, el.y); return; }
+        if (linha && i !== ultima) {   // fim dos anos anteriores: acima e abaixo, para não se sobrepor
+          c.textAlign = "right"; c.fillText(t, el.x, el.y + (i === ultima - 1 ? -12 : 18)); return;
+        }
+        const topo = linha ? el.y - 6 : Math.min(el.y, el.base) - 4;
+        if (!linha && el.width > c.measureText(t).width + 4) { c.textAlign = "center"; c.fillText(t, el.x, topo - 4); return; }
+        c.save(); c.translate(el.x, topo); c.rotate(-Math.PI / 2); c.textAlign = "left"; c.fillText(t, 0, 0); c.restore();
+      });
+    });
+    c.restore();
+  }
+};
+function grafico(id, cfg) { if (!window.Chart) return; graficos[id]?.destroy(); graficos[id] = new Chart($(id), { ...cfg, plugins: [rotulos] }); }
 
-function opcoes(horizontal, folga) {
-  const valor = { beginAtZero: true, ticks: { callback: curto }, ...(folga && { grace: "20%" }) };   // folga para o rótulo
+
+function opcoes(horizontal) {
+  const valor = { beginAtZero: true, ticks: { callback: curto }, grace: horizontal ? "18%" : "20%" };   // folga para o rótulo
   const cat = { grid: { display: false }, ticks: { autoSkip: false } };
   return {
     responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? "y" : "x",
     plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${brl(c.raw)}` } } },
-    scales: horizontal ? { x: valor, y: { grid: { display: false }, ticks: { autoSkip: false, callback(v) { const t = this.getLabelForValue(v); return t.length > 34 ? t.slice(0, 33) + "…" : t; } } } } : { x: cat, y: valor }
+    scales: horizontal ? { x: valor, y: { grid: { display: false }, ticks: { autoSkip: false, callback(v) { const t = this.getLabelForValue(v); const max = this.chart.width < 500 ? 22 : 34;
+      return t.length > max ? t.slice(0, max - 1) + "…" : t; } } } } : { x: cat, y: valor }
   };
 }
-// valor abreviado em pé sobre cada barra ("43,4 mi"): cabe mesmo com 12 meses no celular
-const rotulos_barra = {
-  id: "rotulos",
-  afterDatasetsDraw(g) {
-    const c = g.ctx;
-    c.save(); c.fillStyle = "#17263a"; c.textAlign = "left"; c.textBaseline = "middle";
-    g.data.datasets.forEach((d, i) => !g.getDatasetMeta(i).hidden && g.getDatasetMeta(i).data.forEach((barra, j) => {
-      if (!d.data[j]) return;
-      c.font = `600 ${Math.max(8, Math.min(11, barra.width * .7))}px "Segoe UI",system-ui,sans-serif`;
-      c.save(); c.translate(barra.x, Math.min(barra.y, barra.base) - 4); c.rotate(-Math.PI / 2);
-      c.fillText(curto(d.data[j]).replace(/^(-?)R\$\s/, "$1"), 0, 0); c.restore();
-    }));
-    c.restore();
-  }
-};
-const barras = (id, rotulos, series, horizontal, comRotulo) => grafico(id, {
-  type: "bar", options: opcoes(horizontal, comRotulo),
-  plugins: comRotulo ? [rotulos_barra] : [],
-  data: { labels: rotulos, datasets: series.map(([label, data, cor]) => ({ label, data, backgroundColor: cor, borderRadius: 4 })) }
+const barras = (id, nomes, series, horizontal) => grafico(id, {
+  type: "bar", options: opcoes(horizontal),
+  data: { labels: nomes, datasets: series.map(([label, data, cor]) => ({ label, data, backgroundColor: cor, borderRadius: 4 })) }
 });
 
 // busca em tempo real nas tabelas longas (ignora acentos e maiúsculas)
@@ -172,7 +192,7 @@ function render() {
     cartao("Saldo", k.saldo, "arrecadado − pago", null, k.saldo < 0 ? "neg" : "");
 
   const meses = D.serie.map(s => MESES[+s.mes - 1]);
-  barras("cSerie", meses, [["Arrecadado", D.serie.map(s => s.arrecadado), "#0372c4"], ["Pago", D.serie.map(s => s.pago), "#ffa82d"]], false, true);
+  barras("cSerie", meses, [["Arrecadado", D.serie.map(s => s.arrecadado), "#0372c4"], ["Pago", D.serie.map(s => s.pago), "#ffa82d"]]);
   barras("cAnos", D.comparativo.map(c => c.ano), [["Arrecadado", D.comparativo.map(c => c.arrecadado), "#0372c4"], ["Pago", D.comparativo.map(c => c.pago), "#ffa82d"]]);
   const ult = D.comparativo.at(-1);
   $("subComp").textContent = `Total de cada ano. ${ult.ano} vai até ${ult.ate}.`;
