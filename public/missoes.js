@@ -34,7 +34,7 @@
   function desenhar() {
     botao.innerHTML = `🎯 Explorar <b>${total()}/${itens.length}</b><i style="width:${100 * total() / itens.length}%"></i>`;
     if (painel.hidden) return;
-    painel.innerHTML = `<header><h2>Explorador das Contas</h2><button type="button" data-a="fechar" aria-label="Fechar">✕</button></header>
+    painel.innerHTML = `<div class="rolagem"><header><h2>Explorador das Contas</h2><button type="button" data-a="fechar" aria-label="Fechar">✕</button></header>
       <p><b>${nivel()}</b> · ${total() * PONTOS} de ${itens.length * PONTOS} pontos</p>
       <div class="trilha"><i style="width:${100 * total() / itens.length}%"></i></div>
       <button type="button" class="principal" data-a="guiar">${total() === itens.length ? "Refazer o passeio" : total() ? "Continuar o passeio" : "Começar o passeio"}</button>
@@ -43,7 +43,7 @@
         return doAba.length ? `<h3>${n === doAba.length ? "🏅 " : ""}${NOMES[aba]} <small>${n}/${doAba.length}</small></h3><ul>${doAba.map(i =>
           `<li><button type="button" data-i="${itens.indexOf(i)}" class="${feitos.has(i.id) ? "ok" : ""}">${feitos.has(i.id) ? "✓" : "○"} ${i.titulo}</button></li>`).join("")}</ul>` : "";
       }).join("")}
-      <button type="button" data-a="zerar">Zerar progresso</button>`;
+      <button type="button" data-a="zerar">Zerar progresso</button></div>`;
   }
 
   function celebrar(msg) {

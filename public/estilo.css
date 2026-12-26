@@ -170,7 +170,8 @@ button:focus-visible,[data-ir]:focus-visible,select:focus-visible{outline:3px so
 #jogoBtn{position:fixed;right:14px;bottom:14px;z-index:18;overflow:hidden;font:600 14px inherit;font-family:inherit;min-height:46px;padding:10px 18px;border:2px solid var(--laranja);border-radius:24px;background:var(--marinho);color:#fff;box-shadow:0 4px 14px #0005;cursor:pointer}
 #jogoBtn i{position:absolute;left:0;bottom:0;height:4px;background:var(--laranja)}
 #jogoBtn[hidden],#jogo[hidden],#guia[hidden],#conquista[hidden]{display:none}
-#jogo{position:fixed;right:14px;bottom:68px;z-index:19;width:min(340px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:auto;padding:14px;background:#fff;border:2px solid var(--marinho);border-radius:14px;box-shadow:0 10px 30px #0004}
+#jogo{position:fixed;right:14px;bottom:68px;z-index:19;width:min(340px,calc(100vw - 28px));max-height:min(70vh,560px);display:flex;flex-direction:column;overflow:hidden;padding:8px 5px 8px 0;background:#fff;border:2px solid var(--marinho);border-radius:14px;box-shadow:0 10px 30px #0004}
+#jogo .rolagem{overflow:auto;min-height:0;padding:6px 9px 6px 14px;scrollbar-width:thin;scrollbar-color:#9db6d2 transparent}
 #jogo header{display:flex;justify-content:space-between;align-items:center}#jogo h2{font-size:16px}
 #jogo h3{margin:12px 0 4px;font-size:12.5px;color:var(--marinho)}#jogo ul{list-style:none;margin:0;padding:0}
 #jogo button,#guia button{font:inherit;font-size:13px;cursor:pointer;border:0;background:none;color:var(--ink);border-radius:8px;min-height:34px;padding:5px 10px}
