@@ -165,3 +165,23 @@ button:focus-visible,[data-ir]:focus-visible,select:focus-visible{outline:3px so
   .ajuda{order:1}.topo label{flex:1 1 40%;order:2}.topo select{flex:1;min-width:0;min-height:44px}.ajuda span{display:none}
   .moldura{padding:10px 8px}.tabs{padding:0 6px}.tab{padding:0 11px}.tab svg{display:none}
 }
+
+/* jogo Explorador das Contas */
+#jogoBtn{position:fixed;right:14px;bottom:14px;z-index:18;overflow:hidden;font:600 14px inherit;font-family:inherit;min-height:46px;padding:10px 18px;border:2px solid var(--laranja);border-radius:24px;background:var(--marinho);color:#fff;box-shadow:0 4px 14px #0005;cursor:pointer}
+#jogoBtn i{position:absolute;left:0;bottom:0;height:4px;background:var(--laranja)}
+#jogoBtn[hidden],#jogo[hidden],#guia[hidden],#conquista[hidden]{display:none}
+#jogo{position:fixed;right:14px;bottom:68px;z-index:19;width:min(340px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:auto;padding:14px;background:#fff;border:2px solid var(--marinho);border-radius:14px;box-shadow:0 10px 30px #0004}
+#jogo header{display:flex;justify-content:space-between;align-items:center}#jogo h2{font-size:16px}
+#jogo h3{margin:12px 0 4px;font-size:12.5px;color:var(--marinho)}#jogo ul{list-style:none;margin:0;padding:0}
+#jogo button,#guia button{font:inherit;font-size:13px;cursor:pointer;border:0;background:none;color:var(--ink);border-radius:8px;min-height:34px;padding:5px 10px}
+#jogo li button{width:100%;text-align:left}#jogo li button:hover{background:#e8f1fa}#jogo li button.ok{color:var(--mut)}
+#jogo .principal,#guia .principal{background:var(--laranja);color:var(--marinho);font-weight:700}
+#jogo .principal{width:100%;margin-top:10px}
+.trilha{height:8px;border-radius:4px;background:#e6edf5;overflow:hidden}.trilha i{display:block;height:100%;background:var(--laranja)}
+.alvo{outline:4px solid var(--laranja);outline-offset:3px;border-radius:12px}
+#guia{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:19;width:min(440px,calc(100vw - 20px));padding:12px 14px;background:var(--marinho);color:#fff;border-radius:14px;box-shadow:0 10px 30px #0006}
+#guia h3{margin:2px 0;font-size:16px}#guia p{margin:0 0 8px;font-size:13px}#guia small{color:#c4d9ef}
+#guia div{display:flex;justify-content:flex-end;gap:8px}#guia button{color:#fff}#guia .principal{color:var(--marinho)}
+.guiando #jogoBtn{display:none}.guiando{padding-bottom:190px}
+#conquista{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:21;max-width:calc(100vw - 20px);padding:10px 18px;background:#fff;color:var(--marinho);border:2px solid var(--laranja);border-radius:22px;font-weight:700;font-size:13.5px;box-shadow:0 6px 18px #0004}
+#painel{padding-bottom:76px}
