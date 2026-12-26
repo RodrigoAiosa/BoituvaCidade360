@@ -57,8 +57,8 @@ class Api(unittest.TestCase):
     def test_montar(self):
         bloco = {"receita": [["1", 110, 100, 90]], "origem": [], "natureza": [["3", 80, 70, 60, 200]],
                  "funcao": [], "orgao": [], "fonte": []}
-        base = {"atualizado_em": "x", "origem": "y", "anos": {"2024": {
-            "ate": "31/12/2024", "portal_atualizado_em": "", "total": bloco, "meses": {"01": bloco}, "credores": {}}}}
+        base = {"atualizado_em": "x", "origem": "y", "anos": {"2025": {
+            "ate": "31/12/2025", "portal_atualizado_em": "", "total": bloco, "meses": {"01": bloco}, "credores": {}}}}
         r = api.montar({}, base)
         self.assertEqual(r["kpis"], {"arrecadado": 100, "empenhado": 80, "liquidado": 70, "pago": 60,
                                      "saldo": 40, "previsto": 90, "dotacao": 200})

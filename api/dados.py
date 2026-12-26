@@ -10,6 +10,8 @@ import json
 
 DADOS = Path(__file__).resolve().parent.parent / "data" / "dados.json"
 
+PRIMEIRO_ANO = 2025   # o painel começa aqui; exercícios anteriores ficam só no arquivo de dados
+
 
 def _soma(linhas, i):
     return round(sum(l[i] for l in linhas), 2)
@@ -183,7 +185,7 @@ def _credores(anos, ano):
 
 def montar(q, base):
     g = lambda c: (q.get(c) or [""])[0]
-    anos = base["anos"]
+    anos = {y: v for y, v in base["anos"].items() if int(y) >= PRIMEIRO_ANO}
     ano = g("ano") if g("ano") in anos else max(anos)
     a = anos[ano]
     mes = g("mes") if g("mes") in a["meses"] else ""

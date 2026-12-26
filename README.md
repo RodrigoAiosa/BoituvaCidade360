@@ -1,6 +1,6 @@
 # Contas Públicas de Boituva — Dashboard
 
-Painel das receitas e despesas da Prefeitura de Boituva/SP desde 2024, no mesmo modelo do
+Painel das receitas e despesas da Prefeitura de Boituva/SP desde 2025, no mesmo modelo do
 [ReclamacaoAnatel](https://github.com/RodrigoAiosa/ReclamacaoAnatel): coletor em Python no GitHub Actions,
 dados versionados no repositório, API e front-end na Vercel.
 

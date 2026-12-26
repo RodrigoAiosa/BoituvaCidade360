@@ -335,6 +335,9 @@ def coletar_ano(sessao, pool, ano: int, hoje: datetime, top: list[str], prazo: f
     return lidos, faltam
 
 
+PRIMEIRO_ANO = 2025   # o painel não mostra exercícios anteriores
+
+
 def main():
     arg = lambda nome, padrao: int(sys.argv[sys.argv.index(nome) + 1]) if nome in sys.argv else padrao
     prazo = time.time() + 60 * arg("--minutos", 25)
@@ -345,7 +348,7 @@ def main():
     sessao = Sessoes()
     with ThreadPoolExecutor(PARALELO) as pool:
         so = arg("--ano", 0)     # pedido de um exercício específico, para passar na frente
-        for ano in [so] if so else range(hoje.year, etl.ANO_INICIAL - 1, -1):
+        for ano in [so] if so else range(hoje.year, PRIMEIRO_ANO - 1, -1):
             top = [n for n, _ in anos.get(str(ano), {}).get("credores", {}).get("top", [])]
             if not top or time.time() > prazo:
                 faltam += 1

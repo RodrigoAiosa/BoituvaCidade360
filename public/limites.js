@@ -57,7 +57,7 @@
     el("limResumo").innerHTML = itens.map(([nome, v, st]) => `<li><span>${nome}</span><b>${pc(v)}</b>${selo(st)}</li>`).join("");
     el("resSub").textContent = itens.length ? `${ano}${b && !fechado ? `, parcial até o ${BIM(b)}` : ""}` : `Sem demonstrativos de ${ano}`;
 
-    const anos = Object.keys(dados.anos).sort();
+    const anos = Object.keys(dados.anos).filter(y => y >= "2025").sort();
     const linhas = [...MINIMOS.map(([k, nome, , padrao]) => [`${nome} (mín. ${padrao}%)`, x => {
       const n = ultimo(x.rreo); return n && x.rreo[n][k] ? [x.rreo[n][k].pct, n === 6 ? "" : BIM(n)] : null;
     }]), ["Pessoal do Executivo (máx. 54%)", x => {
