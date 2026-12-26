@@ -2,9 +2,13 @@ name: Notas fiscais dos fornecedores
 
 on:
   schedule:
-    - cron: "17 10 * * *"      # 07:17 de Brasília, depois da coleta principal
+    - cron: "17 1-23/3 * * *"  # a cada 3 horas: retoma sozinha se o portal parar de responder
   workflow_dispatch:
     inputs:
+      ano:
+        description: "Coletar só este exercício (ex.: 2024)"
+        required: false
+        default: ""
       limite:
         description: "Máximo de empenhos nesta execução (teste)"
         required: false
@@ -34,7 +38,7 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Coletar notas e pagamentos
         timeout-minutes: 35
-        run: python scripts/notas.py --minutos 20 ${{ github.event_name == 'push' && '--limite 16' || inputs.limite && format('--limite {0}', inputs.limite) || '' }}
+        run: python scripts/notas.py --minutos 20 ${{ github.event_name == 'push' && '--limite 16' || inputs.limite && format('--limite {0}', inputs.limite) || '' }} ${{ inputs.ano && format('--ano {0}', inputs.ano) || '' }}
       - name: Gravar
         if: ${{ !cancelled() }}    # guarda o que foi lido mesmo se a coleta falhar no meio
         run: |
@@ -47,5 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # com exercício pedido: repete até completá-lo e depois volta à ordem normal
           python -c "import json,sys;s=json.load(open('data/status-notas.json'));sys.exit(0 if s['faltam'] and s['lidos'] else 1)" \
-            && gh workflow run notas.yml || echo "nada a continuar"
+            && gh workflow run notas.yml -f ano="${{ inputs.ano }}" \
+            || { [ -n "${{ inputs.ano }}" ] && gh workflow run notas.yml; } || echo "nada a continuar"

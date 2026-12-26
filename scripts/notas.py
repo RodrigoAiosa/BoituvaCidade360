@@ -344,7 +344,8 @@ def main():
     lidos = faltam = 0
     sessao = Sessoes()
     with ThreadPoolExecutor(PARALELO) as pool:
-        for ano in range(hoje.year, etl.ANO_INICIAL - 1, -1):
+        so = arg("--ano", 0)     # pedido de um exercício específico, para passar na frente
+        for ano in [so] if so else range(hoje.year, etl.ANO_INICIAL - 1, -1):
             top = [n for n, _ in anos.get(str(ano), {}).get("credores", {}).get("top", [])]
             if not top or time.time() > prazo:
                 faltam += 1
