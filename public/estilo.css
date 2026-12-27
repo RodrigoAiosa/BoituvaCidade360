@@ -190,3 +190,7 @@ button:focus-visible,[data-ir]:focus-visible,select:focus-visible{outline:3px so
 #painel{padding-bottom:76px}
 
 .card[hidden],.atalhos button[hidden]{display:none}
+
+/* uma cor por aba, no ícone */
+.tab[data-t=geral] svg{fill:#0372c4}.tab[data-t=receitas] svg{fill:#178a4c}.tab[data-t=despesas] svg{fill:#d0342c}
+.tab[data-t=fornecedores] svg{fill:#7a4bc2}.tab[data-t=limites] svg{fill:#d9730d}
