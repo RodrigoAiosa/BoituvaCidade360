@@ -194,3 +194,9 @@ button:focus-visible,[data-ir]:focus-visible,select:focus-visible{outline:3px so
 /* uma cor por aba, no ícone */
 .tab[data-t=geral] svg{fill:#0372c4}.tab[data-t=receitas] svg{fill:#178a4c}.tab[data-t=despesas] svg{fill:#d0342c}
 .tab[data-t=fornecedores] svg{fill:#7a4bc2}.tab[data-t=limites] svg{fill:#d9730d}
+
+/* download da apresentação na capa: ação secundária, abaixo do botão principal */
+.capa .baixar{position:absolute;left:74.3%;top:84.8%;width:22.8%;height:6.4%;display:flex;align-items:center;justify-content:center;gap:.6cqw;background:#fff;color:var(--marinho);border:.15cqw solid var(--marinho);border-radius:1cqw;font-size:1.35cqw;font-weight:700;text-decoration:none;box-shadow:0 .2cqw .6cqw #0002}
+.capa .baixar:hover{background:#eef3fa}.capa .baixar:focus-visible{outline:3px solid var(--laranja);outline-offset:3px}
+.capa .baixar svg{width:1.4cqw;height:1.4cqw;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){.capa .baixar{position:static;width:auto;height:48px;margin-top:10px;font-size:15px;gap:8px;border-width:2px;border-radius:10px}.capa .baixar svg{width:16px;height:16px}}
