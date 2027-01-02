@@ -17,3 +17,4 @@ data_hora_brasilia,status,gatilho,run_id,requisicoes,duracao_segundos,mensagem
 2026-12-30T13:31:46-03:00,atualizado,schedule,52791495484,156,299,
 2026-12-31T13:45:39-03:00,atualizado,schedule,53001437025,146,312,
 2027-01-01T13:54:57-03:00,atualizado,schedule,53168970245,55,117,recorte 01/01/2026: 2026 01/01/2026: despesa por funcao não fecha com natureza (coluna 1: 0.00 x 152057936.83)
+2027-01-02T12:44:58-03:00,sem_novidades,schedule,53319164160,55,187,recorte 02/01/2026: 2026 01/01/2026: despesa por funcao não fecha com natureza (coluna 1: 0.00 x 152057936.83)
